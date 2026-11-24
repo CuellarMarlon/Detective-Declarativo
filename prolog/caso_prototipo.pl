@@ -27,3 +27,25 @@ tuvo_oportunidad(Persona) :-
 % Muestra cada persona que cumple la regla de oportunidad.
 mostrar_personas_con_oportunidad :-
     forall(tuvo_oportunidad(Persona), writeln(Persona)).
+
+% Testimonio y registro de salida del edificio.
+declara_salida(clara, 2000).
+registro_salida(clara, 2100).
+
+% Las dos fuentes indican horas distintas para la misma salida.
+contradiccion_salida(Persona, HoraDeclarada, HoraRegistrada) :-
+    declara_salida(Persona, HoraDeclarada),
+    registro_salida(Persona, HoraRegistrada),
+    HoraDeclarada =\= HoraRegistrada.
+
+mostrar_contradicciones :-
+    forall(contradiccion_salida(Persona, Declarada, Registrada),
+           format('~w declaro salir a las ~d; el registro indica las ~d.~n',
+                  [Persona, Declarada, Registrada])).
+
+explicar_oportunidades :-
+    forall((tuvo_oportunidad(Persona),
+            presencia(Persona, laboratorio, Entrada, Salida),
+            intervalo_desaparicion(Inicio, Fin)),
+           format('~w tenia acceso y estuvo en el laboratorio de ~d a ~d; el intervalo de desaparicion es de ~d a ~d.~n',
+                  [Persona, Entrada, Salida, Inicio, Fin])).
