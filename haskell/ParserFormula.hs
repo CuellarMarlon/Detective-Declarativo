@@ -35,25 +35,61 @@ palabra texto = do
         caracter : _ | esParteNombre caracter -> pfail
         _ -> return resultado
 
--- Por ahora una formula puede ser una negacion o una proposicion.
+-- Lee algo y despues descarta los espacios que lo siguen.
+conEspacios :: ReadP a -> ReadP a
+conEspacios lector = lector <* skipSpaces
+
+-- Lee una palabra reservada y los espacios que la siguen.
+operador :: String -> ReadP String
+operador texto = conEspacios (palabra texto)
+
+-- La formula completa comienza por el nivel de menor prioridad.
 formula :: ReadP Formula
-formula = negacion +++ proposicion
+formula = equivalencia
+
+equivalencia :: ReadP Formula
+equivalencia =
+    chainl1 implicacion (Equivalencia <$ operador "si_y_solo_si")
+
+implicacion :: ReadP Formula
+implicacion =
+    chainr1 disyuncion (Implicacion <$ operador "implica")
+
+disyuncion :: ReadP Formula
+disyuncion =
+    chainl1 conjuncion (Disyuncion <$ operador "o")
+
+conjuncion :: ReadP Formula
+conjuncion =
+    chainl1 negacion (Conjuncion <$ operador "y")
 
 negacion :: ReadP Formula
-negacion = do
-    palabra "no"
-    skipSpaces
-    contenido <- formula
+negacion = negacionExplicita +++ formulaBasica
+
+negacionExplicita :: ReadP Formula
+negacionExplicita = do
+    operador "no"
+    contenido <- negacion
     return (Negacion contenido)
+
+formulaBasica :: ReadP Formula
+formulaBasica = entreParentesis +++ proposicion
+
+entreParentesis :: ReadP Formula
+entreParentesis = do
+    conEspacios (char '(')
+    contenido <- formula
+    conEspacios (char ')')
+    return contenido
 
 proposicion :: ReadP Formula
 proposicion = do
-    identificador <- nombre
+    identificador <- conEspacios nombre
     return (Proposicion identificador)
 
--- Intenta leer toda la entrada y devuelve el resultado o un error.
+-- Lee toda la entrada y devuelve la formula o un mensaje de error.
 leerFormula :: String -> Either String Formula
 leerFormula entrada =
     case readP_to_S (skipSpaces *> formula <* skipSpaces <* eof) entrada of
-        [] -> Left "Error: No se pudo parsear la formula."
+        [] -> Left "No se pudo leer la formula."
         resultados -> Right (fst (last resultados))
