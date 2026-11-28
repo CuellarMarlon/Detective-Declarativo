@@ -73,7 +73,7 @@ negacionExplicita = do
     return (Negacion contenido)
 
 formulaBasica :: ReadP Formula
-formulaBasica = entreParentesis +++ proposicion
+formulaBasica = entreParentesis +++ predicado +++ proposicion
 
 entreParentesis :: ReadP Formula
 entreParentesis = do
@@ -81,6 +81,21 @@ entreParentesis = do
     contenido <- formula
     conEspacios (char ')')
     return contenido
+
+-- Lee un individuo que aparece como argumento de un predicado.
+termino :: ReadP Termino
+termino = do
+    identificador <- conEspacios nombre
+    return (Individuo identificador)
+
+-- Lee expresiones como culpable(ana) o ayudo(ana, bruno).
+predicado :: ReadP Formula
+predicado = do
+    identificador <- conEspacios nombre
+    conEspacios (char '(')
+    argumentos <- sepBy1 termino (conEspacios (char ','))
+    conEspacios (char ')')
+    return (Predicado identificador argumentos)
 
 proposicion :: ReadP Formula
 proposicion = do

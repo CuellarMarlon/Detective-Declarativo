@@ -56,6 +56,23 @@ main = do
 
         , comprobar "(A o B"
             (Left "No se pudo leer la formula.")
+        
+        , comprobar "culpable(ana)"
+            (Right (Predicado "culpable"
+                [Individuo "ana"]))
+
+        , comprobar "ayudo(ana, bruno)"
+            (Right (Predicado "ayudo"
+                [Individuo "ana", Individuo "bruno"]))
+
+        , comprobar "culpable(ana) implica no culpable(bruno)"
+            (Right (Implicacion
+                (Predicado "culpable" [Individuo "ana"])
+                (Negacion
+                    (Predicado "culpable" [Individuo "bruno"]))))
+
+        , comprobar "ayudo(ana,)"
+            (Left "No se pudo leer la formula.")
         ]
 
     if and resultados
