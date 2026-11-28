@@ -1,2 +1,21 @@
 # Detective Declarativo
-Sistema informático de investigación y razonamiento lógico. 
+
+Detective Declarativo es un proyecto de programación declarativa para resolver problemas de lógica matemática, inspirado en los acertijos del inspector Craig.
+
+La idea es que el usuario introduzca las premisas de un caso y una o varias preguntas. El sistema analizará la información y explicará sus respuestas con demostraciones o contraejemplos. Podrá trabajar tanto con lógica proposicional como con lógica de predicados.
+
+La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz de terminal. Los casos se podrán guardar y volver a consultar.
+
+## Documentación
+
+- [Definición del proyecto](docs/definicion-del-proyecto.md): objetivos, alcance, funcionamiento, ejemplos y decisiones tomadas.
+
+## Estado actual
+
+El repositorio contiene un prototipo anterior con un caso fijo sobre la desaparición de un objeto. La entrada de fórmulas y el motor general de lógica descritos en la documentación aún están pendientes de implementación.
+
+## Estructura
+
+- `docs/`: documentación del proyecto.
+- `haskell/`: aplicación de terminal en Haskell.
+- `prolog/`: conocimientos y consultas en Prolog.
