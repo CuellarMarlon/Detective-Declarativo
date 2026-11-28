@@ -73,6 +73,26 @@ main = do
 
         , comprobar "ayudo(ana,)"
             (Left "No se pudo leer la formula.")
+            
+        , comprobar "para todo x en persona: culpable(x)"
+            (Right (ParaTodo "x" "persona"
+                (Predicado "culpable" [Variable "x"])))
+
+        , comprobar "existe x en persona: ayudo(x, ana)"
+            (Right (Existe "x" "persona"
+                (Predicado "ayudo" [Variable "x", Individuo "ana"])))
+
+        , comprobar "para todo x en persona: culpable(x) implica sospechoso(x)"
+            (Right (ParaTodo "x" "persona"
+                (Implicacion
+                    (Predicado "culpable" [Variable "x"])
+                    (Predicado "sospechoso" [Variable "x"]))))
+
+        , comprobar "(para todo x en persona: culpable(x)) y culpable(ana)"
+            (Right (Conjuncion
+                (ParaTodo "x" "persona"
+                    (Predicado "culpable" [Variable "x"]))
+                (Predicado "culpable" [Individuo "ana"])))
         ]
 
     if and resultados

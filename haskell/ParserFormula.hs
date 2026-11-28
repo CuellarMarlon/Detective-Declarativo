@@ -73,7 +73,47 @@ negacionExplicita = do
     return (Negacion contenido)
 
 formulaBasica :: ReadP Formula
-formulaBasica = entreParentesis +++ predicado +++ proposicion
+formulaBasica = entreParentesis +++ cuantificador +++ predicado +++ proposicion
+
+-- Lee un cuantificador universal o existencial.
+cuantificador :: ReadP Formula
+cuantificador = universal +++ existencial
+
+universal :: ReadP Formula
+universal = do
+    operador "para"
+    operador "todo"
+    variable <- conEspacios nombre
+    operador "en"
+    categoria <- conEspacios nombre
+    conEspacios (char ':')
+
+    contenido <- formula
+    finDelCuerpo
+
+    return (ParaTodo variable categoria contenido)
+
+existencial :: ReadP Formula
+existencial = do
+    operador "existe"
+    variable <- conEspacios nombre
+    operador "en"
+    categoria <- conEspacios nombre
+    conEspacios (char ':')
+
+    contenido <- formula
+    finDelCuerpo
+
+    return (Existe variable categoria contenido)
+
+-- El cuerpo llega hasta el final de la formula que lo contiene.
+finDelCuerpo :: ReadP ()
+finDelCuerpo = do
+    restante <- look
+    case restante of
+        []      -> return ()
+        ')' : _ -> return ()
+        _       -> pfail
 
 entreParentesis :: ReadP Formula
 entreParentesis = do
@@ -102,9 +142,61 @@ proposicion = do
     identificador <- conEspacios nombre
     return (Proposicion identificador)
 
+-- Recorre la formula y convierte en Variable los nombres cuantificados.
+identificarVariables :: [String] -> Formula -> Formula
+identificarVariables variables expresion =
+    case expresion of
+        Proposicion nombreProposicion -> 
+            Proposicion nombreProposicion
+
+        Predicado nombrePredicado argumentos ->
+            Predicado nombrePredicado
+                (map (identificarTermino variables) argumentos)
+
+        Negacion contenido ->
+            Negacion (identificarVariables variables contenido)
+
+        Conjuncion izquierda derecha ->
+            Conjuncion
+                (identificarVariables variables izquierda)
+                (identificarVariables variables derecha)
+
+        Disyuncion izquierda derecha ->
+            Disyuncion
+                (identificarVariables variables izquierda)
+                (identificarVariables variables derecha)
+
+        Implicacion izquierda derecha ->
+            Implicacion
+                (identificarVariables variables izquierda)
+                (identificarVariables variables derecha)
+
+        Equivalencia izquierda derecha ->
+            Equivalencia
+                (identificarVariables variables izquierda)
+                (identificarVariables variables derecha)
+
+        ParaTodo variable categoria contenido ->
+            ParaTodo variable categoria
+                (identificarVariables (variable : variables) contenido)
+
+        Existe variable categoria contenido ->
+            Existe variable categoria
+                (identificarVariables (variable : variables) contenido)
+
+identificarTermino :: [String] -> Termino -> Termino
+identificarTermino variables terminoLeido =
+    case terminoLeido of
+        Individuo nombreTermino
+            | nombreTermino `elem` variables -> Variable nombreTermino
+            | otherwise -> Individuo nombreTermino
+
+        Variable nombreTermino ->
+            Variable nombreTermino
+
 -- Lee toda la entrada y devuelve la formula o un mensaje de error.
 leerFormula :: String -> Either String Formula
 leerFormula entrada =
     case readP_to_S (skipSpaces *> formula <* skipSpaces <* eof) entrada of
         [] -> Left "No se pudo leer la formula."
-        resultados -> Right (fst (last resultados))
+        resultados -> Right (identificarVariables [] (fst (last resultados)))
