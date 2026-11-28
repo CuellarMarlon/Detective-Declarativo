@@ -15,8 +15,23 @@ La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz 
 
 El repositorio contiene un prototipo anterior con un caso fijo sobre la desaparición de un objeto. La entrada de fórmulas y el motor general de lógica descritos en la documentación aún están pendientes de implementación.
 
+## Ejecutar el prototipo
+
+Se necesitan SWI-Prolog, GHC (incluido `runghc`), Python 3 y Make. Desde la raíz del proyecto:
+
+```sh
+make run
+```
+
+Para ejecutar las pruebas del prototipo y de la conexión entre Haskell y Prolog:
+
+```sh
+make test
+```
+
 ## Estructura
 
 - `docs/`: documentación del proyecto.
 - `haskell/`: aplicación de terminal en Haskell.
 - `prolog/`: conocimientos y consultas en Prolog.
+- `tests/`: pruebas del prototipo y de su interfaz.
