@@ -9,6 +9,7 @@ La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz 
 ## Documentación
 
 - [Definición del proyecto](docs/definicion-del-proyecto.md): objetivos, alcance, funcionamiento, ejemplos y decisiones tomadas.
+- [Plan de trabajo](docs/plan-de-trabajo.md): etapas de desarrollo y resultados esperados.
 
 ## Estado actual
 
