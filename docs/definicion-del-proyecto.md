@@ -66,7 +66,7 @@ no A y (B implica C)
 para todo x: culpable(x) implica sospechoso(x)
 ```
 
-La sintaxis definitiva, incluidos los paréntesis y la forma de declarar los símbolos, se definirá durante la implementación. La escritura debe permitir distinguir claramente qué significa cada fórmula y señalar los errores de entrada.
+La sintaxis acordada y ejemplos completos están en [Lenguaje de los casos](lenguaje-de-casos.md). La escritura debe permitir distinguir claramente qué significa cada fórmula y señalar los errores de entrada.
 
 ## 5. Preguntas y respuestas
 
