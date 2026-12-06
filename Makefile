@@ -11,3 +11,4 @@ test:
 	runghc -ihaskell tests/ValidarContextoTest.hs
 	runghc -ihaskell tests/ValidarFormulaTest.hs
 	runghc -ihaskell tests/ObjetivoTest.hs
+	runghc -ihaskell tests/CasoTest.hs

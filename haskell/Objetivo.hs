@@ -1,4 +1,4 @@
-module Objetivo (Objetivo(..), leerObjetivo, validarObjetivo) where
+module Objetivo (Objetivo(..), leerObjetivo, validarObjetivo, validarContenidoObjetivo) where
 
 import Contexto
 import Data.Char (isSpace)
@@ -36,13 +36,15 @@ leerObjetivo entrada =
             Nothing -> buscarPrefijo resto texto
 
 validarObjetivo :: Contexto -> Objetivo -> [String]
-validarObjetivo contexto (Demostrar formula) =
-    validarContexto contexto ++ validarFormula contexto formula
-validarObjetivo contexto (Posibilidad formula) =
-    validarContexto contexto ++ validarFormula contexto formula
-validarObjetivo contexto (Buscar variable categoria formula) =
-    validarContexto contexto
-    ++ erroresCategoria
+validarObjetivo contexto objetivo =
+    validarContexto contexto ++ validarContenidoObjetivo contexto objetivo
+
+-- Para validar varios objetivos sin repetir los errores del contexto.
+validarContenidoObjetivo :: Contexto -> Objetivo -> [String]
+validarContenidoObjetivo contexto (Demostrar formula) = validarFormula contexto formula
+validarContenidoObjetivo contexto (Posibilidad formula) = validarFormula contexto formula
+validarContenidoObjetivo contexto (Buscar variable categoria formula) =
+    erroresCategoria
     ++ erroresVariable
     ++ validarFormulaConVariables contexto [variable] formula
   where
