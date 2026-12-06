@@ -1,11 +1,15 @@
-module ValidarFormula (validarFormula) where
+module ValidarFormula (validarFormula, validarFormulaConVariables) where
 
 import Contexto
 import Formula
 
 -- Comprueba una formula usando las declaraciones de un caso.
 validarFormula :: Contexto -> Formula -> [String]
-validarFormula contexto = revisar []
+validarFormula contexto = validarFormulaConVariables contexto []
+
+-- Permite las variables libres declaradas para una busqueda.
+validarFormulaConVariables :: Contexto -> [String] -> Formula -> [String]
+validarFormulaConVariables contexto variablesIniciales = revisar variablesIniciales
   where
     -- La lista guarda las variables cuantificadas que estan activas.
     revisar :: [String] -> Formula -> [String]

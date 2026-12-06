@@ -46,6 +46,14 @@ main = do
             (not (null (validarFormula caso
                 (ParaTodo "x" "testigo"
                     (Predicado "culpable" [Variable "x"])))))
+
+        , comprobar "variable permitida en busqueda"
+            (null (validarFormulaConVariables caso ["x"]
+                (Predicado "culpable" [Variable "x"])))
+
+        , comprobar "variable libre en formula cerrada"
+            (not (null (validarFormula caso
+                (Predicado "culpable" [Variable "x"]))))
         ]
 
     if and resultados

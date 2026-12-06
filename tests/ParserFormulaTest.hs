@@ -1,5 +1,5 @@
 import Formula
-import ParserFormula (leerFormula)
+import ParserFormula (leerFormula, leerFormulaConVariables)
 
 -- Compara el resultado real con el resultado esperado.
 comprobar :: String -> Either String Formula -> IO Bool
@@ -94,6 +94,13 @@ main = do
                     (Predicado "culpable" [Variable "x"]))
                 (Predicado "culpable" [Individuo "ana"])))
         ]
+
+    let resultadoBusqueda = leerFormulaConVariables ["x"] "culpable(x)"
+    let esperadoBusqueda = Right (Predicado "culpable" [Variable "x"])
+
+    if resultadoBusqueda == esperadoBusqueda
+        then putStrLn "OK: variable libre de busqueda"
+        else error "Fallo la lectura de la variable de busqueda"
 
     if and resultados
         then putStrLn "\nTodas las pruebas del parser pasaron."

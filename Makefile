@@ -10,3 +10,4 @@ test:
 	runghc -ihaskell tests/ParserFormulaTest.hs
 	runghc -ihaskell tests/ValidarContextoTest.hs
 	runghc -ihaskell tests/ValidarFormulaTest.hs
+	runghc -ihaskell tests/ObjetivoTest.hs

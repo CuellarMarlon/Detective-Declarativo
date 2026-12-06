@@ -11,7 +11,7 @@ El usuario introducirá estas partes desde la terminal. Los ejemplos de este doc
 ## Nombres y declaraciones
 
 - Los nombres comienzan con una letra y pueden contener letras, números y guiones bajos. Se distinguen mayúsculas y minúsculas.
-- Las palabras reservadas son `no`, `y`, `o`, `implica`, `si_y_solo_si`, `para`, `todo`, `existe` y `en`; no se usan como nombres.
+- Las palabras reservadas son `no`, `y`, `o`, `implica`, `si_y_solo_si`, `para`, `todo`, `existe`, `en`, `buscar` y `Buscar`; no se usan como nombres.
 - Una **proposición**, como `A`, representa una afirmación completa. Su significado puede escribirse como descripción: «A es culpable».
 - Un **individuo**, como `ana`, representa una persona, objeto u otro elemento del caso. Cada nombre declarado representa un individuo diferente.
 - Una **categoría**, como `persona`, reúne individuos declarados. Una misma persona u objeto puede pertenecer a varias categorías.
@@ -68,6 +68,8 @@ Cada objetivo tiene un tipo y una fórmula:
 - **Buscar:** indicar una variable, una categoría y una fórmula. El sistema comprobará la fórmula para cada individuo de esa categoría y distinguirá los casos necesarios, imposibles e indeterminados.
 
 Una fórmula cerrada no tiene variables libres. En una búsqueda solo puede quedar libre la variable indicada; las demás deben estar ligadas por cuantificadores. Las preguntas de posibilidad y de búsqueda se responden respecto a las premisas del caso, no añadiendo las conclusiones de objetivos anteriores como nuevas premisas.
+
+La búsqueda se escribe, por ejemplo, `buscar x en persona: culpable(x)` (también se admite `Buscar`). Su variable no debe coincidir con un nombre declarado en el caso; así no se confunde con un individuo u otro símbolo.
 
 La igualdad entre individuos y las fórmulas que la usan quedan pendientes de diseño; no se asumirá una sintaxis para ellas en esta etapa.
 

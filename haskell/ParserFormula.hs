@@ -1,4 +1,4 @@
-module ParserFormula (leerFormula) where
+module ParserFormula (leerFormula, leerFormulaConVariables, leerBusqueda) where
 
 import Data.Char (isAlpha, isAlphaNum)
 import Text.ParserCombinators.ReadP
@@ -7,7 +7,7 @@ import Formula
 
 -- Palabras que forman parte de lenguaje.
 palabrasReservadas :: [String]
-palabrasReservadas = ["no", "y", "o", "implica", "si_y_solo_si", "para", "todo", "existe", "en"]
+palabrasReservadas = ["no", "y", "o", "implica", "si_y_solo_si", "para", "todo", "existe", "en", "buscar", "Buscar"]
 
 -- Caracteres que pueden aparecer despues de la primera letra.
 esParteNombre :: Char -> Bool
@@ -196,7 +196,30 @@ identificarTermino variables terminoLeido =
 
 -- Lee toda la entrada y devuelve la formula o un mensaje de error.
 leerFormula :: String -> Either String Formula
-leerFormula entrada =
+leerFormula = leerFormulaConVariables []
+
+-- En una busqueda, los nombres indicados son variables libres.
+leerFormulaConVariables :: [String] -> String -> Either String Formula
+leerFormulaConVariables variables entrada =
     case readP_to_S (skipSpaces *> formula <* skipSpaces <* eof) entrada of
         [] -> Left "No se pudo leer la formula."
-        resultados -> Right (identificarVariables [] (fst (last resultados)))
+        resultados -> Right (identificarVariables variables (fst (last resultados)))
+
+-- Lee la cabecera de una busqueda y luego su formula con la variable activa.
+leerBusqueda :: String -> Either String (String, String, Formula)
+leerBusqueda entrada =
+    case readP_to_S (skipSpaces *> cabeceraBusqueda) entrada of
+        [] -> Left "Se esperaba: buscar variable en categoria: formula."
+        resultados ->
+            let ((variable, categoria), textoFormula) = last resultados
+            in case leerFormulaConVariables [variable] textoFormula of
+                Left errorFormula -> Left errorFormula
+                Right contenido -> Right (variable, categoria, contenido)
+  where
+    cabeceraBusqueda = do
+        conEspacios (palabra "buscar" +++ palabra "Buscar")
+        variable <- conEspacios nombre
+        operador "en"
+        categoria <- conEspacios nombre
+        conEspacios (char ':')
+        return (variable, categoria)
