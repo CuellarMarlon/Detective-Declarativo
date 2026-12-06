@@ -8,3 +8,4 @@ test:
 	swipl -q -s tests/prototipo_tests.pl -g run_tests -t halt
 	python3 tests/test_interfaz.py
 	runghc -ihaskell tests/ParserFormulaTest.hs
+	runghc -ihaskell tests/ValidarContextoTest.hs
