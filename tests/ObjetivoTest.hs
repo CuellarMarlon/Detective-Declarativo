@@ -20,6 +20,14 @@ main = do
             , ("rechazar colision de variable", invalido contexto "buscar ana en persona: culpable(ana)")
             , ("permitir variable cuantificada", valido contexto "buscar x en persona: existe z en persona: ayudo(x, z)")
             , ("comprobar contexto", not (null (validarObjetivo (Contexto [] ["ana"] [("persona", ["bruno"])] [("culpable", 1)]) objetivo)))
+            , ("leer demostracion", leerObjetivo "demostrar: culpable(ana)" == Right (Demostrar (Predicado "culpable" [Individuo "ana"])))
+            , ("leer posibilidad", leerObjetivo "Posibilidad: no culpable(ana)" == Right (Posibilidad (Negacion (Predicado "culpable" [Individuo "ana"]))))
+            , ("validar demostracion", valido contexto "demostrar: culpable(ana)")
+            , ("validar posibilidad", valido contexto "posibilidad: culpable(bruno)")
+            , ("rechazar individuo desconocido en demostracion", invalido contexto "demostrar: culpable(clara)")
+            , ("rechazar variable libre en posibilidad", invalido contexto "posibilidad: culpable(x)")
+            , ("rechazar formula vacia", esError (leerObjetivo "demostrar:"))
+            , ("rechazar objetivo desconocido", esError (leerObjetivo "verificar: culpable(ana)"))
             ]
     mapM_ mostrar pruebas
     if all snd pruebas then return () else exitFailure

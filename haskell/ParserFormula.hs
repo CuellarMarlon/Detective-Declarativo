@@ -7,7 +7,7 @@ import Formula
 
 -- Palabras que forman parte de lenguaje.
 palabrasReservadas :: [String]
-palabrasReservadas = ["no", "y", "o", "implica", "si_y_solo_si", "para", "todo", "existe", "en", "buscar", "Buscar"]
+palabrasReservadas = ["no", "y", "o", "implica", "si_y_solo_si", "para", "todo", "existe", "en", "buscar", "Buscar", "demostrar", "Demostrar", "posibilidad", "Posibilidad"]
 
 -- Caracteres que pueden aparecer despues de la primera letra.
 esParteNombre :: Char -> Bool
