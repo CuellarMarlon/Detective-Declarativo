@@ -9,3 +9,4 @@ test:
 	python3 tests/test_interfaz.py
 	runghc -ihaskell tests/ParserFormulaTest.hs
 	runghc -ihaskell tests/ValidarContextoTest.hs
+	runghc -ihaskell tests/ValidarFormulaTest.hs
