@@ -59,4 +59,31 @@ test(no_generalizar_si_falta_un_individuo, [fail]) :-
     demostrar_predicados([persona-[ana, bruno]], [pred(culpable, [ana])],
         forall(x, persona, pred(culpable, [var(x)])), _).
 
+test(instanciacion_universal_anidada_y_silogismo_disyuntivo) :-
+    demostrar_predicados([persona-[holmes, watson]],
+        [ neg(pred(australia, [holmes]))
+        , forall(x, persona,
+            implica(pred(vio_canguro, [var(x)]),
+                disy(pred(australia, [var(x)]), pred(zoo, [var(x)]))))
+        , pred(vio_canguro, [holmes])
+        ],
+        pred(zoo, [holmes]), Prueba),
+    assertion(sub_term(aplicacion(ri14, _, _), Prueba)),
+    assertion(sub_term(aplicacion(silogismo_disyuntivo, pred(zoo, [holmes]), _), Prueba)).
+
+test(relacion_simetrica_y_existencial) :-
+    demostrar_predicados([persona-[ana, bruno, clara]],
+        [ forall(x, persona,
+            forall(y, persona,
+                implica(pred(vinculo, [var(x), var(y)]),
+                        pred(vinculo, [var(y), var(x)]))))
+        , pred(vinculo, [ana, bruno])
+        , pred(vinculo, [ana, clara])
+        ],
+        exists(u, persona,
+            conj(pred(vinculo, [bruno, var(u)]), pred(vinculo, [clara, var(u)]))),
+        Prueba),
+    assertion(sub_term(aplicacion(ri15, _, _), Prueba)),
+    assertion(sub_term(aplicacion(ri14, _, _), Prueba)).
+
 :- end_tests(demostrador_proposicional).

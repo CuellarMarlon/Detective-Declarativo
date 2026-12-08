@@ -24,6 +24,8 @@ Se necesitan SWI-Prolog, GHC (incluido `runghc`), Python 3 y Make. Desde la raí
 make run
 ```
 
+En una terminal interactiva, la aplicación limpia la pantalla al cambiar de vista. Usa `R` para volver a dibujar la pantalla actual, `M` o Enter para volver al menú desde un caso, y `0` para salir. La creación de un caso guía al usuario por datos, declaraciones, premisas y objetivos, y muestra un resumen para confirmar antes de resolverlo.
+
 Para ejecutar las pruebas del prototipo, los motores lógicos, el puente Haskell-Prolog y la terminal:
 
 ```sh

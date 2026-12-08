@@ -112,6 +112,8 @@ imprimir_prueba(Prueba) :- imprimir_prueba(Prueba, 0).
 imprimir_prueba(premisa(Numero, Formula), Nivel) :-
     sangria(Nivel), formato_formula(Formula, Texto),
     format("Premisa ~d: ~s~n", [Numero, Texto]).
+imprimir_prueba(hecho(_, Justificacion), Nivel) :-
+    imprimir_prueba(Justificacion, Nivel).
 imprimir_prueba(supuesto(Formula), Nivel) :-
     sangria(Nivel), formato_formula(Formula, Texto),
     format("Suposicion temporal: ~s~n", [Texto]).
@@ -233,6 +235,7 @@ cierre_hasta(Hechos, Meta, Prueba) :-
     (   memberchk(hecho(Meta, Prueba), Hechos)
     ->  true
     ;   paso_inferencia(Hechos, Nuevo),
+        \+ formula_en_hechos(Nuevo, Hechos),
         agregar_hecho(Nuevo, Hechos, Siguientes),
         cierre_hasta(Siguientes, Meta, Prueba)
     ).

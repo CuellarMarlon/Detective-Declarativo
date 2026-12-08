@@ -56,7 +56,7 @@ class InterfazCasosTest(unittest.TestCase):
             timeout=60,
             check=True,
         )
-        self.assertIn("=== Caso escrito por usuario ===", resultado.stdout)
+        self.assertIn("Título: Caso escrito por usuario", resultado.stdout)
         self.assertIn("B implica A", resultado.stdout)
         self.assertIn("La conclusión se deduce de las premisas.", resultado.stdout)
         self.assertNotIn("No se pudo crear el caso", resultado.stdout)

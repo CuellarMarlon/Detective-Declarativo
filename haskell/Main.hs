@@ -4,31 +4,36 @@ import Data.Char (isSpace)
 import Formula
 import Objetivo
 import PrologBridge
-import System.IO (hFlush, isEOF, stdout)
+import System.IO (hFlush, hIsTerminalDevice, isEOF, stdout)
 
 main :: IO ()
-main = do
-    putStrLn "╔══════════════════════════════════════════╗"
-    putStrLn "║          DETECTIVE DECLARATIVO           ║"
-    putStrLn "║  Problemas de lógica en Haskell y Prolog ║"
-    putStrLn "╚══════════════════════════════════════════╝"
-    menu
+main = menu
 
 menu :: IO ()
 menu = do
-    putStrLn "\nElige un caso de ejemplo:"
-    putStrLn "  1. Sospechosos A y B (lógica proposicional)"
-    putStrLn "  2. Personas culpables (lógica de predicados)"
-    putStrLn "  3. Crear un caso nuevo"
-    putStrLn "  0. Salir"
-    opcion <- leerOpcion "Opción: "
+    limpiarPantalla
+    imprimirTitulo "DETECTIVE DECLARATIVO" "Casos de lógica proposicional y de predicados"
+    putStrLn "\n  CASOS DE EJEMPLO"
+    putStrLn "  [1] Sospechosos A y B       · Proposicional"
+    putStrLn "  [2] Personas culpables      · Predicados"
+    putStrLn "\n  ACCIONES"
+    putStrLn "  [3] Crear un caso propio"
+    putStrLn "  [R] Actualizar esta pantalla"
+    putStrLn "  [0] Salir"
+    putStrLn "\n  Elige un caso para ver sus premisas y resultados."
+    opcion <- leerOpcion "\n  Selección: "
     case opcion of
         Nothing -> despedida
         Just "1" -> ejecutarCaso casoProposicional >> menu
         Just "2" -> ejecutarCaso casoPredicados >> menu
         Just "3" -> crearCaso >> menu
+        Just "r" -> menu
+        Just "R" -> menu
         Just "0" -> despedida
-        Just _ -> putStrLn "Opción no válida." >> menu
+        Just _ -> do
+            putStrLn "\n  Esa opción no existe. Intenta de nuevo."
+            esperarContinuar
+            menu
 
 leerOpcion :: String -> IO (Maybe String)
 leerOpcion mensaje = do
@@ -38,27 +43,94 @@ leerOpcion mensaje = do
     if fin then return Nothing else Just <$> getLine
 
 despedida :: IO ()
-despedida = putStrLn "\nHasta pronto."
+despedida = putStrLn "\n  Hasta pronto."
+
+limpiarPantalla :: IO ()
+limpiarPantalla = do
+    interactiva <- hIsTerminalDevice stdout
+    if interactiva then putStr "\ESC[2J\ESC[H" else putStrLn ""
+
+imprimirTitulo :: String -> String -> IO ()
+imprimirTitulo titulo subtitulo = do
+    let ancho = max 48 (max (length titulo) (length subtitulo))
+        bordeSuperior = "╭" ++ replicate (ancho + 4) '─' ++ "╮\n"
+        lineaTitulo = "│  " ++ centrar ancho titulo ++ "  │\n"
+        lineaSubtitulo = "│  " ++ subtitulo ++ replicate (ancho - length subtitulo) ' ' ++ "  │\n"
+        bordeInferior = "╰" ++ replicate (ancho + 4) '─' ++ "╯"
+    imprimirColor "\ESC[1;36m" bordeSuperior
+    imprimirColor "\ESC[1;36m" lineaTitulo
+    putStr lineaSubtitulo
+    imprimirColor "\ESC[1;36m" bordeInferior
+    putStrLn ""
+
+centrar :: Int -> String -> String
+centrar ancho texto =
+    let espacios = max 0 (ancho - length texto)
+        izquierda = espacios `div` 2
+    in replicate izquierda ' ' ++ texto ++ replicate (espacios - izquierda) ' '
+
+imprimirColor :: String -> String -> IO ()
+imprimirColor codigo texto = do
+    interactiva <- hIsTerminalDevice stdout
+    if interactiva
+        then putStr (codigo ++ texto ++ "\ESC[0m")
+        else putStr texto
+
+esperarContinuar :: IO ()
+esperarContinuar = do
+    _ <- leerOpcion "  Presiona Enter para continuar... "
+    return ()
 
 crearCaso :: IO ()
 crearCaso = do
-    putStrLn "\n=== Crear un caso ==="
+    limpiarPantalla
+    imprimirTitulo "CREAR UN CASO" "Paso 1 de 4 · Datos del caso"
     titulo <- preguntar "Título del caso: "
+    limpiarPantalla
+    imprimirTitulo "CREAR UN CASO" "Paso 2 de 4 · Símbolos e individuos"
     nombresProposiciones <- leerLista "Proposiciones (separadas por coma; vacío si no hay): "
     nombresIndividuos <- leerLista "Individuos (separados por coma; vacío si no hay): "
     textoCategorias <- preguntar
         "Categorías (ej. persona=ana,bruno;objeto=llave; vacío si no hay): "
     textoPredicados <- preguntar
         "Predicados (ej. culpable/1,ayudo/2; vacío si no hay): "
+    limpiarPantalla
+    imprimirTitulo "CREAR UN CASO" "Paso 3 de 4 · Premisas"
     textosPremisas <- leerBloque "Premisa (vacío para terminar): "
+    limpiarPantalla
+    imprimirTitulo "CREAR UN CASO" "Paso 4 de 4 · Preguntas"
     textosObjetivos <- leerBloque "Objetivo (vacío para terminar): "
     let contexto = Contexto nombresProposiciones nombresIndividuos
             (parsearCategorias textoCategorias) (parsearPredicados textoPredicados)
     case leerCaso titulo contexto textosPremisas textosObjetivos of
         Left errores -> do
+            limpiarPantalla
+            imprimirTitulo "REVISAR EL CASO" "Hay datos que necesitan corrección"
             putStrLn "\nNo se pudo crear el caso. Revisa estos problemas:"
             mapM_ (putStrLn . ("  - " ++)) errores
-        Right caso -> ejecutarCaso caso
+            esperarContinuar
+        Right caso -> do
+            limpiarPantalla
+            imprimirTitulo "REVISAR EL CASO" "Confirma antes de resolver"
+            putStrLn ("\nTítulo: " ++ tituloCaso caso)
+            putStrLn "\nDeclaraciones:"
+            mostrarLista "Proposiciones" (proposiciones (contextoCaso caso))
+            mostrarLista "Individuos" (individuos (contextoCaso caso))
+            mostrarLista "Categorías" (map fst (categorias (contextoCaso caso)))
+            mostrarLista "Predicados" (map fst (predicados (contextoCaso caso)))
+            putStrLn "\nPremisas:"
+            mapM_ (putStrLn . ("  • " ++) . mostrarFormula) (premisasCaso caso)
+            putStrLn "\nObjetivos:"
+            mapM_ (putStrLn . ("  • " ++) . mostrarObjetivoTexto) (objetivosCaso caso)
+            confirmar <- leerOpcion "¿Resolver este caso? [S/n]: "
+            case confirmar of
+                Just "n" -> putStrLn "Caso descartado."
+                Just "N" -> putStrLn "Caso descartado."
+                _ -> ejecutarCaso caso
+
+mostrarLista :: String -> [String] -> IO ()
+mostrarLista etiqueta elementos =
+    putStrLn ("  " ++ etiqueta ++ ": " ++ if null elementos then "(ninguna)" else unir elementos)
 
 preguntar :: String -> IO String
 preguntar mensaje = do
@@ -114,18 +186,38 @@ limpiar = reverse . dropWhile isSpace . reverse . dropWhile isSpace
 
 ejecutarCaso :: Caso -> IO ()
 ejecutarCaso caso = do
-    putStrLn ("\n=== " ++ tituloCaso caso ++ " ===")
-    putStrLn "Premisas:"
-    mapM_ (putStrLn . ("  • " ++) . mostrarFormula) (premisasCaso caso)
-    putStrLn "\nObjetivos y resultados (análisis mediante modelos):"
+    limpiarPantalla
+    imprimirTitulo (tituloCaso caso) "Resumen y análisis del caso"
+    putStrLn "\n  PREMISAS"
+    if null (premisasCaso caso)
+        then putStrLn "  (No se introdujeron premisas.)"
+        else mapM_ mostrarPremisa (zip [1 :: Int ..] (premisasCaso caso))
+    putStrLn "\n  OBJETIVOS Y RESULTADOS"
     mapM_ (mostrarObjetivo caso) (zip [1 :: Int ..] (objetivosCaso caso))
+    putStrLn "\n  El análisis se basa en modelos; las pruebas formales disponibles se muestran aparte."
+    opcion <- leerOpcion "\n  [R] Actualizar resultados  ·  [M] Menú  ·  [Enter] Volver: "
+    case opcion of
+        Just "r" -> ejecutarCaso caso
+        Just "R" -> ejecutarCaso caso
+        Just "m" -> return ()
+        Just "M" -> return ()
+        _ -> return ()
+
+mostrarPremisa :: (Int, Formula) -> IO ()
+mostrarPremisa (numero, formula) =
+    putStrLn ("  " ++ dosDigitos numero ++ ". " ++ mostrarFormula formula)
+
+dosDigitos :: Int -> String
+dosDigitos numero
+    | numero < 10 = '0' : show numero
+    | otherwise = show numero
 
 mostrarObjetivo :: Caso -> (Int, Objetivo) -> IO ()
 mostrarObjetivo caso (numero, objetivo) = do
-    putStrLn ("\n" ++ show numero ++ ". " ++ mostrarObjetivoTexto objetivo)
+    putStrLn ("\n  ┌─ " ++ dosDigitos numero ++ " · " ++ mostrarObjetivoTexto objetivo)
     resultado <- resolverObjetivo (contextoCaso caso) (premisasCaso caso) objetivo
     case resultado of
-        Left errorValidacion -> putStrLn ("   Error: " ++ errorValidacion)
+        Left errorValidacion -> putStrLn ("  │ Error: " ++ errorValidacion)
         Right respuesta -> do
             mostrarRespuesta respuesta
             case (objetivo, respuesta) of
@@ -137,25 +229,25 @@ mostrarDemostracion :: Contexto -> [Formula] -> Formula -> IO ()
 mostrarDemostracion contexto premisas formula = do
     resultado <- demostrarFormula contexto premisas formula
     case resultado of
-        Left mensaje -> putStrLn ("   " ++ mensaje)
+        Left mensaje -> putStrLn ("  │ " ++ mensaje)
         Right pasos -> do
-            putStrLn "   Demostración formal encontrada:"
-            mapM_ (putStrLn . ("     " ++)) pasos
+            putStrLn "  │ Demostración formal encontrada:"
+            mapM_ (putStrLn . ("  │   " ++)) pasos
 
 mostrarRespuesta :: Respuesta -> IO ()
 mostrarRespuesta (RespuestaDemostracion estado) =
-    putStrLn ("   " ++ mostrarEstado estado)
+    putStrLn ("  │ Estado: " ++ mostrarEstado estado)
 mostrarRespuesta (RespuestaPosibilidad True) =
-    putStrLn "   Sí, la situación es posible según las premisas."
+    putStrLn "  │ Estado: Sí, la situación es posible según las premisas."
 mostrarRespuesta (RespuestaPosibilidad False) =
-    putStrLn "   No, la situación no es posible según las premisas."
+    putStrLn "  │ Estado: No, la situación no es posible según las premisas."
 mostrarRespuesta RespuestaInconsistente =
-    putStrLn "   No se puede evaluar: las premisas son inconsistentes."
+    putStrLn "  │ Estado: No se puede evaluar: las premisas son inconsistentes."
 mostrarRespuesta (RespuestaBusqueda resultados) =
     mapM_ mostrarPersona resultados
   where
     mostrarPersona (individuo, estado) =
-        putStrLn ("   " ++ individuo ++ ": " ++ mostrarEstado estado)
+        putStrLn ("  │ " ++ individuo ++ ": " ++ mostrarEstado estado)
 
 mostrarEstado :: EstadoLogico -> String
 mostrarEstado Deducida = "La conclusión se deduce de las premisas."

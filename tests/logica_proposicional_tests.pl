@@ -27,6 +27,19 @@ test(equivalencia_y_conjuncion) :-
     analizar([equiv(prop(a), prop(b)), prop(a)], conj(prop(a), prop(b)), Resultado),
     assertion(Resultado == se_deduce).
 
+test(variacion_goodman_nobles_y_cazadores) :-
+    Premisas =
+        [ equiv(prop(na),
+            disy(conj(prop(s), neg(prop(na))),
+                 conj(neg(prop(s)), prop(na))))
+        , equiv(prop(nb), prop(s))
+        , equiv(prop(nb), neg(prop(nc)))
+        , equiv(prop(nc), prop(na))
+        ],
+    Meta = conj(prop(na), conj(neg(prop(nb)), prop(nc))),
+    analizar(Premisas, Meta, Resultado),
+    assertion(Resultado == se_deduce).
+
 test(posibilidad_imposible, [fail]) :-
     modelo([prop(a)], neg(prop(a)), _).
 
