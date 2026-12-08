@@ -1,4 +1,5 @@
 import Contexto
+import Data.List (isInfixOf)
 import Formula
 import Objetivo
 import PrologBridge
@@ -35,6 +36,15 @@ main = do
                 return (case r of Right (RespuestaBusqueda [("ana", Indeterminada), ("bruno", Indeterminada)]) -> True; _ -> False))
             , ("rechazar formulas con declaraciones invalidas", do
                 r <- analizarFormula contextoPred [] (Predicado "desconocido" [Individuo "ana"])
+                return (case r of Left _ -> True; _ -> False))
+            , ("generar prueba formal con modus ponens", do
+                r <- demostrarProposicional
+                    [Proposicion "A", Implicacion (Proposicion "A") (Proposicion "B")]
+                    (Proposicion "B")
+                return (case r of Right pasos -> any (isInfixOf "RI1") pasos; _ -> False))
+            , ("informar cuando no hay prueba formal", do
+                r <- demostrarProposicional [Implicacion (Proposicion "A") (Proposicion "B")]
+                    (Proposicion "B")
                 return (case r of Left _ -> True; _ -> False))
             ]
     resultados <- mapM ejecutar pruebas

@@ -63,6 +63,8 @@ Este plan divide el desarrollo de Detective Declarativo en partes pequeñas. Al 
 - Revisar las leyes y reglas de la hoja de la asignatura, incluidas sus condiciones y posibles erratas.
 - Implementar reglas válidas y guardar los pasos necesarios para justificar una conclusión.
 - Mostrar premisas, suposiciones, pasos y reglas utilizadas, con sus etiquetas cuando corresponda.
+- Ampliar la búsqueda proposicional inicial y comprobarla con ejercicios del curso.
+- Diseñar después las demostraciones de predicados, respetando las condiciones de sus reglas.
 - Presentar los contraejemplos de forma clara cuando una conclusión no se deduzca.
 - Verificar que cada demostración sea válida; no tiene que ser la más corta.
 

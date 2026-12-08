@@ -126,7 +126,21 @@ mostrarObjetivo caso (numero, objetivo) = do
     resultado <- resolverObjetivo (contextoCaso caso) (premisasCaso caso) objetivo
     case resultado of
         Left errorValidacion -> putStrLn ("   Error: " ++ errorValidacion)
-        Right respuesta -> mostrarRespuesta respuesta
+        Right respuesta -> do
+            mostrarRespuesta respuesta
+            case (objetivo, respuesta) of
+                (Demostrar formula, RespuestaDemostracion Deducida) ->
+                    mostrarDemostracion (premisasCaso caso) formula
+                _ -> return ()
+
+mostrarDemostracion :: [Formula] -> Formula -> IO ()
+mostrarDemostracion premisas formula = do
+    resultado <- demostrarProposicional premisas formula
+    case resultado of
+        Left mensaje -> putStrLn ("   " ++ mensaje)
+        Right pasos -> do
+            putStrLn "   Demostración formal encontrada:"
+            mapM_ (putStrLn . ("     " ++)) pasos
 
 mostrarRespuesta :: Respuesta -> IO ()
 mostrarRespuesta (RespuestaDemostracion estado) =

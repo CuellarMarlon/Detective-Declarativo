@@ -3,6 +3,7 @@ module PrologBridge
     , Respuesta(..)
     , resolverObjetivo
     , analizarFormula
+    , demostrarProposicional
     ) where
 
 import Contexto
@@ -40,6 +41,26 @@ analizarFormula contexto premisas consulta = do
         else do
             resultado <- ejecutarMotor contexto premisas consulta
             return (resultado >>= convertirEstado)
+
+-- Busca una prueba formal proposicional usando las reglas implementadas.
+demostrarProposicional :: [Formula] -> Formula -> IO (Either String [String])
+demostrarProposicional premisas meta
+    | not (all esProposicional (meta : premisas)) =
+        return (Left "La demostracion formal de predicados aun no esta implementada.")
+    | otherwise = do
+        let objetivo = "demostrador_proposicional:demostrar("
+                ++ prologLista (map formulaProlog premisas) ++ ","
+                ++ formulaProlog meta ++ ",Prueba),"
+                ++ "demostrador_proposicional:imprimir_prueba(Prueba)"
+        (codigo, salida, errores) <- readProcessWithExitCode
+            "swipl"
+            ["-q", "-s", "prolog/demostrador_proposicional.pl", "-g", objetivo, "-t", "halt"]
+            ""
+        case codigo of
+            ExitFailure _ -> return (Left (if null errores then salida else errores))
+            ExitSuccess -> case filter (not . null) (lines salida) of
+                [] -> return (Left "No se encontro una demostracion con las reglas actuales.")
+                pasos -> return (Right pasos)
 
 resolverObjetivo :: Contexto -> [Formula] -> Objetivo -> IO (Either String Respuesta)
 resolverObjetivo contexto premisas objetivo = do
@@ -105,6 +126,20 @@ convertirEstado "se_deduce_negacion" = Right NegacionDeducida
 convertirEstado "indeterminada" = Right Indeterminada
 convertirEstado "inconsistente" = Right PremisasInconsistentes
 convertirEstado resultado = Left ("Resultado desconocido del motor Prolog: " ++ resultado)
+
+esProposicional :: Formula -> Bool
+esProposicional expresion = case expresion of
+    Proposicion _ -> True
+    Predicado _ _ -> False
+    Negacion formula -> esProposicional formula
+    Conjuncion izquierda derecha -> ambas izquierda derecha
+    Disyuncion izquierda derecha -> ambas izquierda derecha
+    Implicacion izquierda derecha -> ambas izquierda derecha
+    Equivalencia izquierda derecha -> ambas izquierda derecha
+    ParaTodo _ _ _ -> False
+    Existe _ _ _ -> False
+  where
+    ambas izquierda derecha = esProposicional izquierda && esProposicional derecha
 
 formulaProlog :: Formula -> String
 formulaProlog expresion = case expresion of

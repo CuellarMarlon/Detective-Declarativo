@@ -19,6 +19,8 @@ class InterfazCasosTest(unittest.TestCase):
         )
         self.assertIn("Sospechosos A y B", resultado.stdout)
         self.assertIn("La conclusión se deduce de las premisas.", resultado.stdout)
+        self.assertIn("Demostración formal encontrada", resultado.stdout)
+        self.assertIn("RI7 — Modus tollens", resultado.stdout)
         self.assertIn("No, la situación no es posible", resultado.stdout)
         self.assertIn("Hasta pronto.", resultado.stdout)
 
