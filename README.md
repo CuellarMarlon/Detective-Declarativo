@@ -24,7 +24,7 @@ Se necesitan SWI-Prolog, GHC (incluido `runghc`), Python 3 y Make. Desde la raí
 make run
 ```
 
-Para ejecutar las pruebas del prototipo y de la conexión entre Haskell y Prolog:
+Para ejecutar las pruebas del prototipo, los motores lógicos, el puente Haskell-Prolog y la terminal:
 
 ```sh
 make test

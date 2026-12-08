@@ -2,7 +2,7 @@
 
 # Ejecutar desde la raíz del proyecto para que Haskell encuentre el caso.
 run:
-	runghc haskell/Main.hs
+	runghc -ihaskell haskell/Main.hs
 
 test:
 	swipl -q -s tests/prototipo_tests.pl -g run_tests -t halt
