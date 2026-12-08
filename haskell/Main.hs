@@ -130,12 +130,12 @@ mostrarObjetivo caso (numero, objetivo) = do
             mostrarRespuesta respuesta
             case (objetivo, respuesta) of
                 (Demostrar formula, RespuestaDemostracion Deducida) ->
-                    mostrarDemostracion (premisasCaso caso) formula
+                    mostrarDemostracion (contextoCaso caso) (premisasCaso caso) formula
                 _ -> return ()
 
-mostrarDemostracion :: [Formula] -> Formula -> IO ()
-mostrarDemostracion premisas formula = do
-    resultado <- demostrarProposicional premisas formula
+mostrarDemostracion :: Contexto -> [Formula] -> Formula -> IO ()
+mostrarDemostracion contexto premisas formula = do
+    resultado <- demostrarFormula contexto premisas formula
     case resultado of
         Left mensaje -> putStrLn ("   " ++ mensaje)
         Right pasos -> do

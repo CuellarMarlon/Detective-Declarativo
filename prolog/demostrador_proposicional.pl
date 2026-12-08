@@ -1,4 +1,5 @@
-:- module(demostrador_proposicional, [demostrar/3, imprimir_prueba/1]).
+:- module(demostrador_proposicional,
+          [ demostrar/3, demostrar_predicados/4, imprimir_prueba/1 ]).
 
 % demostrar(+Premisas, +Meta, -Prueba)
 % Construye una prueba con RI1, RI2, RI3, RI4a/b, RI5, RI7,
@@ -11,6 +12,100 @@ demostrar(Premisas, Meta, Prueba) :-
     formula_proposicional(Meta),
     hechos_iniciales(Premisas, Hechos),
     probar(Meta, Hechos, 14, [], Prueba).
+
+% Las categorias son dominios finitos y completos para este caso.
+demostrar_predicados(Dominios, Premisas, Meta, Prueba) :-
+    must_be(list, Dominios),
+    maplist(formula_predicados, Premisas),
+    formula_predicados(Meta),
+    hechos_predicados(Dominios, Premisas, Hechos),
+    probar_predicados(Dominios, Meta, Hechos, 14, [], Prueba).
+
+hechos_predicados(Dominios, Premisas, Hechos) :-
+    hechos_predicados(Premisas, Dominios, 1, Hechos).
+
+hechos_predicados([], _, _, []).
+hechos_predicados([Formula|Resto], Dominios, Numero, Hechos) :-
+    expandir_universales(Dominios, Formula, premisa(Numero, Formula), Instancias),
+    Siguiente is Numero + 1,
+    hechos_predicados(Resto, Dominios, Siguiente, Demas),
+    append([hecho(Formula, premisa(Numero, Formula))|Instancias], Demas, Hechos).
+
+expandir_universales(Dominios, forall(Variable, Categoria, Formula), Prueba, Hechos) :-
+    !, miembros_categoria(Dominios, Categoria, Individuos),
+    expandir_instancias(Individuos, Variable, Formula, Prueba, Dominios, Hechos).
+expandir_universales(_, _, _, []).
+
+expandir_instancias([], _, _, _, _, []).
+expandir_instancias([Individuo|Resto], Variable, Formula, PruebaBase, Dominios,
+        Hechos) :-
+    sustituir(Variable, Individuo, Formula, Instancia),
+    Instanciado = hecho(Instancia, aplicacion(ri14, Instancia, [PruebaBase])),
+    expandir_universales(Dominios, Instancia, Instanciado, Anidadas),
+    expandir_instancias(Resto, Variable, Formula, PruebaBase, Dominios, Restantes),
+    append([Instanciado|Anidadas], Restantes, Hechos).
+
+probar_predicados(Dominios, exists(Variable, Categoria, Formula), Hechos, Profundidad,
+        Visitadas, aplicacion(ri15, exists(Variable, Categoria, Formula), [Prueba])) :-
+    miembros_categoria(Dominios, Categoria, Individuos),
+    siguiente_nivel(Profundidad, Resto),
+    member(Individuo, Individuos),
+    sustituir(Variable, Individuo, Formula, Instancia),
+    probar(Instancia, Hechos, Resto, Visitadas, Prueba), !.
+probar_predicados(Dominios, forall(Variable, Categoria, Formula), Hechos, Profundidad,
+        Visitadas, aplicacion(ri12_dominio_finito,
+            forall(Variable, Categoria, Formula), Pruebas)) :-
+    miembros_categoria(Dominios, Categoria, Individuos),
+    Individuos \= [],
+    siguiente_nivel(Profundidad, Resto),
+    maplist(probar_instancia(Variable, Formula, Hechos, Resto, Visitadas),
+        Individuos, Pruebas), !.
+probar_predicados(_, Meta, Hechos, Profundidad, Visitadas, Prueba) :-
+    probar(Meta, Hechos, Profundidad, Visitadas, Prueba).
+
+probar_instancia(Variable, Formula, Hechos, Profundidad, Visitadas, Individuo, Prueba) :-
+    sustituir(Variable, Individuo, Formula, Instancia),
+    probar(Instancia, Hechos, Profundidad, Visitadas, Prueba).
+
+miembros_categoria(Dominios, Categoria, Individuos) :-
+    (memberchk(Categoria-Individuos, Dominios) -> true
+    ; throw(error(existence_error(domain, Categoria), _))).
+
+sustituir(Variable, Individuo, Formula, Resultado) :-
+    sustituir_formula(Variable, Individuo, [], Formula, Resultado).
+
+sustituir_formula(V, I, L, pred(N, Ts), pred(N, Rs)) :- !,
+    maplist(sustituir_termino(V, I, L), Ts, Rs).
+sustituir_formula(_, _, _, prop(N), prop(N)) :- !.
+sustituir_formula(V, I, L, neg(F), neg(R)) :- !, sustituir_formula(V, I, L, F, R).
+sustituir_formula(V, I, L, conj(A, B), conj(RA, RB)) :- !,
+    sustituir_formula(V, I, L, A, RA), sustituir_formula(V, I, L, B, RB).
+sustituir_formula(V, I, L, disy(A, B), disy(RA, RB)) :- !,
+    sustituir_formula(V, I, L, A, RA), sustituir_formula(V, I, L, B, RB).
+sustituir_formula(V, I, L, implica(A, B), implica(RA, RB)) :- !,
+    sustituir_formula(V, I, L, A, RA), sustituir_formula(V, I, L, B, RB).
+sustituir_formula(V, I, L, equiv(A, B), equiv(RA, RB)) :- !,
+    sustituir_formula(V, I, L, A, RA), sustituir_formula(V, I, L, B, RB).
+sustituir_formula(V, I, L, forall(X, C, F), forall(X, C, R)) :- !,
+    sustituir_formula(V, I, [X|L], F, R).
+sustituir_formula(V, I, L, exists(X, C, F), exists(X, C, R)) :- !,
+    sustituir_formula(V, I, [X|L], F, R).
+
+sustituir_termino(V, I, L, var(X), Nuevo) :-
+    (X == V, \+ memberchk(X, L) -> Nuevo = I ; Nuevo = var(X)), !.
+sustituir_termino(_, _, _, Termino, Termino).
+
+formula_predicados(prop(N)) :- atom(N).
+formula_predicados(pred(N, Ts)) :- atom(N), maplist(termino_predicado, Ts).
+formula_predicados(neg(F)) :- formula_predicados(F).
+formula_predicados(conj(A, B)) :- formula_predicados(A), formula_predicados(B).
+formula_predicados(disy(A, B)) :- formula_predicados(A), formula_predicados(B).
+formula_predicados(implica(A, B)) :- formula_predicados(A), formula_predicados(B).
+formula_predicados(equiv(A, B)) :- formula_predicados(A), formula_predicados(B).
+formula_predicados(forall(X, C, F)) :- atom(X), atom(C), formula_predicados(F).
+formula_predicados(exists(X, C, F)) :- atom(X), atom(C), formula_predicados(F).
+termino_predicado(T) :- atom(T).
+termino_predicado(var(X)) :- atom(X).
 
 imprimir_prueba(Prueba) :- imprimir_prueba(Prueba, 0).
 
@@ -55,15 +150,31 @@ titulo_regla(ri5_derecha, "RI5 — Introduccion de la disyuncion").
 titulo_regla(ri7, "RI7 — Modus tollens").
 titulo_regla(ri9a, "RI9a — Reduccion al absurdo").
 titulo_regla(ri11, "RI11 — Introduccion de la equivalencia").
+titulo_regla(ri14, "RI14 — Instanciacion universal").
+titulo_regla(ri15, "RI15 — Introduccion del existencial").
+titulo_regla(ri12_dominio_finito, "RI12 — Generalizacion, comprobando el dominio finito completo").
 titulo_regla(silogismo_disyuntivo, "Silogismo disyuntivo").
 
 formato_formula(prop(Nombre), Texto) :- atom_string(Nombre, Texto).
+formato_formula(pred(Nombre, Terminos), Texto) :-
+    atom_string(Nombre, NombreTexto), maplist(formato_termino, Terminos, Textos),
+    atomic_list_concat(Textos, ", ", Argumentos),
+    format(string(Texto), "~s(~w)", [NombreTexto, Argumentos]).
 formato_formula(neg(F), Texto) :-
     formato_formula(F, Interior), string_concat("no ", Interior, Texto).
 formato_formula(conj(A, B), Texto) :- formato_binario(A, "y", B, Texto).
 formato_formula(disy(A, B), Texto) :- formato_binario(A, "o", B, Texto).
 formato_formula(implica(A, B), Texto) :- formato_binario(A, "implica", B, Texto).
 formato_formula(equiv(A, B), Texto) :- formato_binario(A, "si_y_solo_si", B, Texto).
+formato_formula(forall(X, Categoria, F), Texto) :-
+    formato_formula(F, Interior), atom_string(X, Variable), atom_string(Categoria, Conjunto),
+    format(string(Texto), "para todo ~s en ~s: ~s", [Variable, Conjunto, Interior]).
+formato_formula(exists(X, Categoria, F), Texto) :-
+    formato_formula(F, Interior), atom_string(X, Variable), atom_string(Categoria, Conjunto),
+    format(string(Texto), "existe ~s en ~s: ~s", [Variable, Conjunto, Interior]).
+
+formato_termino(var(Variable), Texto) :- atom_string(Variable, Texto).
+formato_termino(Individuo, Texto) :- atom_string(Individuo, Texto).
 
 formato_binario(A, Operador, B, Texto) :-
     formato_formula(A, TextoA), formato_formula(B, TextoB),

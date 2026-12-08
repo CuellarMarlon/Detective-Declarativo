@@ -4,6 +4,7 @@ module PrologBridge
     , resolverObjetivo
     , analizarFormula
     , demostrarProposicional
+    , demostrarFormula
     ) where
 
 import Contexto
@@ -61,6 +62,37 @@ demostrarProposicional premisas meta
             ExitSuccess -> case filter (not . null) (lines salida) of
                 [] -> return (Left "No se encontro una demostracion con las reglas actuales.")
                 pasos -> return (Right pasos)
+
+demostrarFormula :: Contexto -> [Formula] -> Formula -> IO (Either String [String])
+demostrarFormula contexto premisas meta
+    | all esProposicional (meta : premisas) = demostrarProposicional premisas meta
+    | otherwise = do
+        let errores = validarContexto contexto
+                ++ concatMap (validarFormula contexto) premisas
+                ++ validarFormula contexto meta
+        if not (null errores)
+            then return (Left (unlines errores))
+            else do
+                let dominios = prologLista
+                        [prologAtomo nombre ++ "-" ++ prologLista (map prologAtomo miembros)
+                        | (nombre, miembros) <- categorias contexto]
+                    objetivo = "demostrador_proposicional:demostrar_predicados("
+                        ++ dominios ++ "," ++ prologLista (map formulaProlog premisas)
+                        ++ "," ++ formulaProlog meta ++ ",Prueba),"
+                        ++ "demostrador_proposicional:imprimir_prueba(Prueba)"
+                ejecutarDemostrador objetivo
+
+ejecutarDemostrador :: String -> IO (Either String [String])
+ejecutarDemostrador objetivo = do
+    (codigo, salida, errores) <- readProcessWithExitCode
+        "swipl"
+        ["-q", "-s", "prolog/demostrador_proposicional.pl", "-g", objetivo, "-t", "halt"]
+        ""
+    case codigo of
+        ExitFailure _ -> return (Left (if null errores then salida else errores))
+        ExitSuccess -> case filter (not . null) (lines salida) of
+            [] -> return (Left "No se encontro una demostracion con las reglas actuales.")
+            pasos -> return (Right pasos)
 
 resolverObjetivo :: Contexto -> [Formula] -> Objetivo -> IO (Either String Respuesta)
 resolverObjetivo contexto premisas objetivo = do

@@ -36,4 +36,27 @@ test(doble_negacion) :-
 test(formula_no_demostrada, [fail]) :-
     demostrar([implica(prop(a), prop(b))], prop(b), _).
 
+test(instanciacion_universal_y_modus_ponens) :-
+    demostrar_predicados([persona-[ana, bruno]],
+        [forall(x, persona, implica(pred(culpable, [var(x)]), pred(sospechoso, [var(x)]))),
+         pred(culpable, [ana])],
+        pred(sospechoso, [ana]), Prueba),
+    assertion(sub_term(aplicacion(ri14, _, _), Prueba)),
+    assertion(sub_term(aplicacion(ri1, pred(sospechoso, [ana]), _), Prueba)).
+
+test(introduccion_existencial) :-
+    demostrar_predicados([persona-[ana, bruno]], [pred(culpable, [ana])],
+        exists(x, persona, pred(culpable, [var(x)])), Prueba),
+    assertion(Prueba = aplicacion(ri15, _, _)).
+
+test(generalizacion_comprueba_todo_el_conjunto) :-
+    demostrar_predicados([persona-[ana, bruno]],
+        [pred(culpable, [ana]), pred(culpable, [bruno])],
+        forall(x, persona, pred(culpable, [var(x)])), Prueba),
+    assertion(Prueba = aplicacion(ri12_dominio_finito, _, [_ , _])).
+
+test(no_generalizar_si_falta_un_individuo, [fail]) :-
+    demostrar_predicados([persona-[ana, bruno]], [pred(culpable, [ana])],
+        forall(x, persona, pred(culpable, [var(x)])), _).
+
 :- end_tests(demostrador_proposicional).

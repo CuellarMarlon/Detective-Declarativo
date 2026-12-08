@@ -9,7 +9,7 @@ main :: IO ()
 main = do
     let contextoProp = Contexto ["A", "B"] [] [] []
         contextoPred = Contexto [] ["ana", "bruno"]
-            [("persona", ["ana", "bruno"])] [("culpable", 1)]
+            [("persona", ["ana", "bruno"])] [("culpable", 1), ("sospechoso", 1)]
         pruebas =
             [ ("consecuencia proposicional", do
                 r <- analizarFormula contextoProp
@@ -46,6 +46,20 @@ main = do
                 r <- demostrarProposicional [Implicacion (Proposicion "A") (Proposicion "B")]
                     (Proposicion "B")
                 return (case r of Left _ -> True; _ -> False))
+            , ("demostrar predicado por instanciacion y modus ponens", do
+                let premisas =
+                        [ ParaTodo "x" "persona"
+                            (Implicacion
+                                (Predicado "culpable" [Variable "x"])
+                                (Predicado "sospechoso" [Variable "x"]))
+                        , Predicado "culpable" [Individuo "ana"]
+                        ]
+                r <- demostrarFormula contextoPred premisas
+                    (Predicado "sospechoso" [Individuo "ana"])
+                return (case r of
+                    Right pasos -> any (isInfixOf "RI14") pasos
+                        && any (isInfixOf "RI1") pasos
+                    _ -> False))
             ]
     resultados <- mapM ejecutar pruebas
     if and resultados then return () else exitFailure

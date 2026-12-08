@@ -14,7 +14,7 @@ La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz 
 
 ## Estado actual
 
-El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores proposicional y de predicados finitos en Prolog, un puente Haskell-Prolog y una terminal para consultar ejemplos o crear casos manualmente. Ya existe una búsqueda inicial de demostraciones proposicionales con algunas reglas; falta ampliar y revisar su cobertura, añadir pruebas formales de predicados y guardar casos.
+El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores proposicional y de predicados finitos en Prolog, un puente Haskell-Prolog y una terminal para consultar ejemplos o crear casos manualmente. La terminal ya puede mostrar demostraciones de un conjunto inicial de reglas proposicionales y de predicados; falta ampliar y revisar la cobertura, además de guardar casos.
 
 ## Ejecutar el prototipo
 

@@ -39,6 +39,10 @@ class InterfazCasosTest(unittest.TestCase):
         self.assertIn("Buscar y en persona: culpable(y)", resultado.stdout)
         self.assertIn("ana: La conclusión se deduce", resultado.stdout)
         self.assertIn("bruno: Las premisas no determinan", resultado.stdout)
+        self.assertIn("RI14 — Instanciacion universal", resultado.stdout)
+        self.assertIn("RI1 — Modus ponens", resultado.stdout)
+        self.assertIn("RI14 — Instanciacion universal", resultado.stdout)
+        self.assertIn("RI1 — Modus ponens", resultado.stdout)
 
     def test_creacion_de_caso_proposicional(self):
         raiz = Path(__file__).resolve().parent.parent
