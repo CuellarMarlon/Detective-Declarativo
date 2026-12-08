@@ -124,3 +124,23 @@ Haskell leerá el texto y lo convertirá en una estructura que distinga proposic
 Prolog recibirá una representación estructurada equivalente, no texto arbitrario para ejecutarlo como código. Por ejemplo, la fórmula `no B` podría representarse conceptualmente como `negacion(proposicion('B'))`. El formato concreto de intercambio y almacenamiento se definirá al integrar ambos lenguajes.
 
 Los resultados también deberán conservar su tipo: conclusión demostrada, negación demostrada, indeterminación, posibilidad o imposibilidad, contradicción y error. Las demostraciones y los contraejemplos se asociarán al objetivo que justifican.
+
+### Representación actual en Prolog
+
+Como primer contrato para el motor, las fórmulas de predicados se representan así:
+
+```prolog
+prop(a)
+pred(culpable, [ana])
+neg(F)
+conj(F, G)
+disy(F, G)
+implica(F, G)
+equiv(F, G)
+forall(x, persona, F)
+exists(x, persona, F)
+```
+
+Una variable dentro de los argumentos se escribe `var(x)`. Los dominios se pasan como una lista de pares categoría-individuos, por ejemplo `[persona-[ana, bruno]]`. El módulo `prolog/logica_predicados.pl` genera interpretaciones para los predicados que aparecen al expandir las fórmulas sobre esos dominios finitos. Una relación con dos argumentos, como `pred(ayudo, [ana, bruno])`, se trata como un átomo lógico propio.
+
+Esta representación es la interfaz interna inicial del motor; todavía no es el formato de archivo ni el puente entre Haskell y Prolog. La evaluación por modelos permite comprobar consecuencia e indeterminación, pero no reemplaza la demostración formal que el proyecto debe generar.
