@@ -120,7 +120,7 @@ conjuncion(falso, _, falso).
 disyuncion(falso, falso, falso).
 disyuncion(_, verdadero, verdadero).
 disyuncion(verdadero, _, verdadero).
-implicacion(verdadero, falso, falso).
+implicacion(verdadero, falso, Valor) :- !, Valor = falso.
 implicacion(_, _, verdadero) :- !.
-equivalencia(A, A, verdadero) :- !.
+equivalencia(A, A, Valor) :- !, Valor = verdadero.
 equivalencia(_, _, falso).

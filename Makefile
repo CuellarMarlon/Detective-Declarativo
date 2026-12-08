@@ -14,3 +14,4 @@ test:
 	runghc -ihaskell tests/ValidarFormulaTest.hs
 	runghc -ihaskell tests/ObjetivoTest.hs
 	runghc -ihaskell tests/CasoTest.hs
+	runghc -ihaskell tests/PrologBridgeTest.hs
