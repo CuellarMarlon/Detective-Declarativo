@@ -38,6 +38,23 @@ class InterfazCasosTest(unittest.TestCase):
         self.assertIn("ana: La conclusión se deduce", resultado.stdout)
         self.assertIn("bruno: Las premisas no determinan", resultado.stdout)
 
+    def test_creacion_de_caso_proposicional(self):
+        raiz = Path(__file__).resolve().parent.parent
+        entrada = "3\nCaso escrito por usuario\nA,B\n\n\n\nB implica A\nno A\n\ndemostrar: no B\n\n0\n"
+        resultado = subprocess.run(
+            ["runghc", "-ihaskell", "haskell/Main.hs"],
+            input=entrada,
+            text=True,
+            capture_output=True,
+            cwd=raiz,
+            timeout=60,
+            check=True,
+        )
+        self.assertIn("=== Caso escrito por usuario ===", resultado.stdout)
+        self.assertIn("B implica A", resultado.stdout)
+        self.assertIn("La conclusión se deduce de las premisas.", resultado.stdout)
+        self.assertNotIn("No se pudo crear el caso", resultado.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@ Detective Declarativo es un proyecto de programación declarativa para resolver 
 
 La idea es que el usuario introduzca las premisas de un caso y una o varias preguntas. El sistema analizará la información y explicará sus respuestas con demostraciones o contraejemplos. Podrá trabajar tanto con lógica proposicional como con lógica de predicados.
 
-La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz de terminal. Los casos se podrán guardar y volver a consultar.
+La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz de terminal. Actualmente permite explorar ejemplos y crear casos proposicionales o de predicados escribiendo sus declaraciones, premisas y objetivos.
 
 ## Documentación
 
@@ -14,7 +14,7 @@ La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz 
 
 ## Estado actual
 
-El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores proposicional y de predicados finitos en Prolog, y un puente Haskell-Prolog para analizar objetivos y búsquedas. La interfaz de terminal nueva y las demostraciones formales paso a paso todavía están pendientes.
+El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores proposicional y de predicados finitos en Prolog, un puente Haskell-Prolog y una terminal para consultar ejemplos o crear casos manualmente. El guardado de casos y las demostraciones formales paso a paso todavía están pendientes.
 
 ## Ejecutar el prototipo
 

@@ -154,4 +154,4 @@ La primera versión estará lista cuando permita:
 
 ## 12. Estado del proyecto
 
-El código conserva un prototipo anterior sobre una desaparición. Además, ya cuenta con lectura y validación de casos en Haskell, motores de evaluación por modelos para lógica proposicional y predicados finitos en Prolog, y un puente probado entre ambos lenguajes. La terminal permite recorrer dos casos de ejemplo y consultar sus objetivos. La creación interactiva de casos, su guardado, las demostraciones formales paso a paso y las explicaciones de modelos aún deben implementarse.
+El código conserva un prototipo anterior sobre una desaparición. Además, ya cuenta con lectura y validación de casos en Haskell, motores de evaluación por modelos para lógica proposicional y predicados finitos en Prolog, y un puente probado entre ambos lenguajes. La terminal permite recorrer dos ejemplos o crear casos manualmente, validarlos y consultar sus objetivos. El guardado de casos, las demostraciones formales paso a paso y las explicaciones detalladas de modelos aún deben implementarse.

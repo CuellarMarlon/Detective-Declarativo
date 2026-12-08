@@ -1,5 +1,6 @@
 import Caso
 import Contexto
+import Data.Char (isSpace)
 import Formula
 import Objetivo
 import PrologBridge
@@ -7,10 +8,10 @@ import System.IO (hFlush, isEOF, stdout)
 
 main :: IO ()
 main = do
-    putStrLn "╔══════════════════════════════════════╗"
-    putStrLn "║       DETECTIVE DECLARATIVO          ║"
+    putStrLn "╔══════════════════════════════════════════╗"
+    putStrLn "║          DETECTIVE DECLARATIVO           ║"
     putStrLn "║  Problemas de lógica en Haskell y Prolog ║"
-    putStrLn "╚══════════════════════════════════════╝"
+    putStrLn "╚══════════════════════════════════════════╝"
     menu
 
 menu :: IO ()
@@ -18,12 +19,14 @@ menu = do
     putStrLn "\nElige un caso de ejemplo:"
     putStrLn "  1. Sospechosos A y B (lógica proposicional)"
     putStrLn "  2. Personas culpables (lógica de predicados)"
+    putStrLn "  3. Crear un caso nuevo"
     putStrLn "  0. Salir"
     opcion <- leerOpcion "Opción: "
     case opcion of
         Nothing -> despedida
         Just "1" -> ejecutarCaso casoProposicional >> menu
         Just "2" -> ejecutarCaso casoPredicados >> menu
+        Just "3" -> crearCaso >> menu
         Just "0" -> despedida
         Just _ -> putStrLn "Opción no válida." >> menu
 
@@ -36,6 +39,78 @@ leerOpcion mensaje = do
 
 despedida :: IO ()
 despedida = putStrLn "\nHasta pronto."
+
+crearCaso :: IO ()
+crearCaso = do
+    putStrLn "\n=== Crear un caso ==="
+    titulo <- preguntar "Título del caso: "
+    nombresProposiciones <- leerLista "Proposiciones (separadas por coma; vacío si no hay): "
+    nombresIndividuos <- leerLista "Individuos (separados por coma; vacío si no hay): "
+    textoCategorias <- preguntar
+        "Categorías (ej. persona=ana,bruno;objeto=llave; vacío si no hay): "
+    textoPredicados <- preguntar
+        "Predicados (ej. culpable/1,ayudo/2; vacío si no hay): "
+    textosPremisas <- leerBloque "Premisa (vacío para terminar): "
+    textosObjetivos <- leerBloque "Objetivo (vacío para terminar): "
+    let contexto = Contexto nombresProposiciones nombresIndividuos
+            (parsearCategorias textoCategorias) (parsearPredicados textoPredicados)
+    case leerCaso titulo contexto textosPremisas textosObjetivos of
+        Left errores -> do
+            putStrLn "\nNo se pudo crear el caso. Revisa estos problemas:"
+            mapM_ (putStrLn . ("  - " ++)) errores
+        Right caso -> ejecutarCaso caso
+
+preguntar :: String -> IO String
+preguntar mensaje = do
+    putStr mensaje
+    hFlush stdout
+    fin <- isEOF
+    if fin then return "" else getLine
+
+leerLista :: String -> IO [String]
+leerLista mensaje = do
+    texto <- preguntar mensaje
+    return (map limpiar (separar ',' texto))
+
+leerBloque :: String -> IO [String]
+leerBloque mensaje = do
+    linea <- preguntar mensaje
+    if all isSpace linea
+        then return []
+        else (linea :) <$> leerBloque mensaje
+
+parsearCategorias :: String -> [(String, [String])]
+parsearCategorias texto = map parsear (separar ';' texto)
+  where
+    parsear parte =
+        let (nombre, resto) = break (== '=') parte
+            miembros = case resto of
+                [] -> []
+                _ : valores -> map limpiar (separar ',' valores)
+        in (limpiar nombre, miembros)
+
+parsearPredicados :: String -> [(String, Int)]
+parsearPredicados texto = map parsear (separar ',' texto)
+  where
+    parsear parte =
+        let (nombre, resto) = break (== '/') parte
+            aridad = case resto of
+                [] -> 0
+                _ : numero -> case reads numero of
+                    [(valor, "")] -> valor
+                    _ -> 0
+        in (limpiar nombre, aridad)
+
+separar :: Char -> String -> [String]
+separar _ [] = []
+separar delimitador texto =
+    let (parte, resto) = break (== delimitador) texto
+    in parte : case resto of
+        [] -> []
+        _ : restantes -> separar delimitador restantes
+
+limpiar :: String -> String
+limpiar = reverse . dropWhile isSpace . reverse . dropWhile isSpace
 
 ejecutarCaso :: Caso -> IO ()
 ejecutarCaso caso = do
