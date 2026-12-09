@@ -60,9 +60,8 @@ Este plan divide el desarrollo de Detective Declarativo en partes pequeñas. Al 
 
 **Objetivo:** explicar formalmente las respuestas del sistema.
 
-- Revisar las leyes y reglas de la hoja de la asignatura, incluidas sus condiciones y posibles erratas.
 - Implementar reglas válidas y guardar los pasos necesarios para justificar una conclusión.
-- Mostrar premisas, suposiciones, pasos y reglas utilizadas, con sus etiquetas cuando corresponda.
+- Mostrar premisas, suposiciones, pasos y reglas utilizadas.
 - Ampliar la búsqueda proposicional inicial y comprobarla con ejercicios del curso.
 - Diseñar después las demostraciones de predicados, respetando las condiciones de sus reglas.
 - Presentar los contraejemplos de forma clara cuando una conclusión no se deduzca.
@@ -72,14 +71,14 @@ Este plan divide el desarrollo de Detective Declarativo en partes pequeñas. Al 
 
 La revisión de las reglas y el diseño de las explicaciones comenzarán desde las etapas anteriores, para que el motor pueda conservar la información necesaria. Esta etapa completa y verifica la generación de demostraciones tanto para proposiciones como para predicados. Si la búsqueda no logra construir una demostración, el sistema deberá indicarlo con claridad y no presentar una comprobación mediante modelos como si fuera una prueba formal.
 
-Ya existe una búsqueda inicial de pruebas por reglas RI. Para garantizar cobertura dentro del fragmento finito, se añadió clausificación, resolución y un verificador de certificados. La clausificación se comprueba contra todas las asignaciones finitas y cada paso de resolución cita sus cláusulas de origen. Falta convertir las transformaciones a forma clausular en una derivación detallada con leyes de la hoja y validar más ejercicios.
+Ya existe una búsqueda inicial de pruebas por reglas de inferencia. Para garantizar cobertura dentro del fragmento finito, se añadió clausificación, resolución y un verificador de certificados. La clausificación se comprueba contra todas las asignaciones finitas y cada paso de resolución cita sus cláusulas de origen; falta validar el procedimiento con más ejercicios.
 
 ## 7. Completar la aplicación de terminal
 
 **Objetivo:** unir las piezas en una aplicación cómoda de usar.
 
 - Crear menús para introducir casos y una o varias preguntas.
-- Guardar y abrir casos mediante archivos sencillos.
+- Guardar y abrir casos mediante archivos JSON sencillos.
 - Presentar resultados, contradicciones y explicaciones de forma ordenada.
 - Mostrar mensajes claros ante errores o consultas que no puedan completarse.
 

@@ -30,13 +30,13 @@ Para proposiciones y predicados con dominios finitos, los cuantificadores se exp
 
 En un conjunto vacío, la expansión universal es verdadera y la existencial falsa. Después, las fórmulas se convierten a forma clausular. La conversión se comprueba evaluando su equivalencia para todas las asignaciones de los átomos básicos.
 
-Para demostrar que una conclusión se sigue, se agregan las premisas y la negación de la conclusión y se aplica **resolución** hasta obtener la cláusula vacía. Si la cláusula vacía se obtiene, las premisas junto con la negación de la conclusión son incompatibles; se cierra con reducción al absurdo (`RI9a`). La resolución es una regla formal válida y completa para este problema finito. Es una regla adicional al conjunto impreso en la hoja y se identifica con su propio nombre, sin atribuirle una etiqueta de la hoja.
+Para demostrar que una conclusión se sigue, se agregan las premisas y la negación de la conclusión y se aplica **resolución** hasta obtener la cláusula vacía. Si la cláusula vacía se obtiene, las premisas junto con la negación de la conclusión son incompatibles; se cierra con reducción al absurdo. La resolución es válida y completa para este problema finito.
 
 El procedimiento es completo en el alcance declarado: si las premisas finitas implican la conclusión, la refutación por resolución existe. Puede, sin embargo, crecer exponencialmente debido a la expansión de cuantificadores y a la forma clausular.
 
 ## 5. Certificado y verificador
 
-El certificado actual registra las cláusulas iniciales y cada resolvente, con los identificadores de las cláusulas de las que procede y el literal usado para resolver. El paso final es la cláusula vacía y la conclusión se obtiene por reducción al absurdo. El formato se muestra numerado (`R1`, `R2`, …); queda pendiente convertir, cuando se solicite una deducción en el sistema exacto de la asignatura, cada transformación de clausificación a pasos RI/L individuales.
+El certificado actual registra las cláusulas iniciales y cada resolvente, con los identificadores de las cláusulas de las que procede y el literal usado para resolver. El paso final es la cláusula vacía y la conclusión se obtiene por reducción al absurdo. El formato se muestra numerado (`R1`, `R2`, …).
 
 Cada paso de resolución incluye:
 
@@ -48,19 +48,9 @@ Cada paso de resolución incluye:
 
 El verificador independiente comprueba la expansión clausular contra todas las asignaciones finitas, cada paso de resolución contra sus cláusulas parentales y la presencia de la cláusula vacía. Haskell solo muestra el certificado si el verificador lo acepta. El demostrador anterior de deducción natural se mantiene como ruta rápida para pruebas sencillas; si no encuentra una prueba verificada, el puente usa la refutación completa.
 
-La salida muestra el nombre de resolución y los identificadores de las cláusulas parentales. La reducción al absurdo final lleva la etiqueta `RI9a`. Las reglas derivadas o propias del tratamiento finito se identifican claramente, sin asignarles una etiqueta de la hoja que no les pertenezca.
+La salida muestra el nombre de resolución y los identificadores de las cláusulas parentales, y termina con la reducción al absurdo.
 
-## 6. Revisar la hoja de leyes
-
-La hoja de la asignatura se revisará antes de usarla como base del demostrador. Algunas expresiones impresas parecen tener errores. Por ejemplo:
-
-- **L28**, tal como aparece, concluye `B` a partir de dos copias de `A implica B`; eso no es válido.
-- **L32**, tal como aparece, concluye `no A` a partir de `A implica A`; tampoco es válido.
-- **L51**, de universal a existencial, requiere que el dominio no sea vacío. Para un conjunto declarado vacío no puede aplicarse.
-
-También se documentarán las condiciones de aplicación de las reglas de generalización, instanciación y descarga de suposiciones. El sistema usará solo reglas revisadas y válidas.
-
-## 7. Comprobaciones de completitud y corrección
+## 6. Comprobaciones de completitud y corrección
 
 Para cada caso de prueba se comprobarán dos direcciones:
 
@@ -71,6 +61,6 @@ También se probarán modelos de contraejemplo, modelos que confirmen posibilida
 
 El coste puede ser exponencial en el número de átomos básicos. Los casos grandes pueden tardar o consumir muchos recursos; aún falta añadir un límite de ejecución que permita informar de ese caso sin confundirlo con una demostración de que algo no se deduce.
 
-## 8. Situación actual
+## 7. Situación actual
 
-La evaluación por modelos y la refutación por resolución están implementadas para el fragmento proposicional y de predicados finitos. El buscador de reglas naturales sigue como ruta rápida; la resolución verificada completa los casos donde ese buscador no alcanza la conclusión. También se muestran modelos para resultados indeterminados y se busca un conjunto mínimo de premisas en conflicto. La salida de resolución es un certificado formal en cálculo de resolución con cierre por `RI9a`; la traducción detallada de clausificación a la secuencia de leyes de la hoja aún puede ampliarse.
+La evaluación por modelos y la refutación por resolución están implementadas para el fragmento proposicional y de predicados finitos. El buscador de reglas naturales sigue como ruta rápida; la resolución verificada completa los casos donde ese buscador no alcanza la conclusión. También se muestran modelos para resultados indeterminados y se busca un conjunto mínimo de premisas en conflicto.

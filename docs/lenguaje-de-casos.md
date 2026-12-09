@@ -6,7 +6,7 @@ Este documento define el lenguaje que usaremos como punto de partida para introd
 
 Un caso contiene un título, un enunciado opcional, declaraciones, premisas y uno o varios objetivos. Las declaraciones explican qué símbolos e individuos se usan; las premisas expresan lo que se sabe; los objetivos indican qué se desea averiguar.
 
-El usuario introducirá estas partes desde la terminal. Los ejemplos de este documento las agrupan para facilitar la lectura; la forma exacta de los menús y del archivo guardado se decidirá más adelante.
+El usuario introducirá estas partes desde la terminal. Los ejemplos de este documento las agrupan para facilitar la lectura. Los casos se guardan como JSON con una versión del formato y fórmulas representadas como estructuras, no como código ejecutable.
 
 ## Nombres y declaraciones
 

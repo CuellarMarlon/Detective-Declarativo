@@ -107,7 +107,7 @@ La primera versión deberá generar una demostración formal válida para las co
 
 Si una conclusión no se deduce, se mostrará un **contraejemplo**: una interpretación donde todas las premisas son verdaderas y la conclusión es falsa. Para una pregunta de posibilidad, una interpretación compatible puede mostrar que la situación es posible; si es imposible, deberá justificarse esa respuesta.
 
-La hoja de leyes y reglas de la asignatura será la referencia para los nombres y las etiquetas, como `RI1` o `L20`, cuando corresponda. Antes de implementar cada regla se revisará que sea correcta y que se respeten sus condiciones de aplicación, especialmente las de los cuantificadores. Algunas fórmulas de la hoja pueden contener erratas; no se incorporarán sin verificarlas.
+El sistema aplicará reglas de inferencia lógicas válidas y respetará las condiciones necesarias de las reglas de cuantificadores.
 
 ## 8. Ejemplo de caso
 
@@ -154,4 +154,4 @@ La primera versión estará lista cuando permita:
 
 ## 12. Estado del proyecto
 
-El código conserva un prototipo anterior sobre una desaparición. Además, cuenta con lectura y validación de casos en Haskell, motores de modelos proposicionales y de predicados finitos en Prolog, y un puente probado entre ambos lenguajes. Para una conclusión deducible, la terminal intenta primero una prueba por reglas RI y, si no la encuentra, usa refutación completa por resolución con un certificado verificado. También muestra modelos para objetivos indeterminados y busca un conjunto mínimo de premisas contradictorias. Falta presentar la clausificación como una secuencia de leyes de la asignatura y guardar casos.
+El código conserva un prototipo anterior sobre una desaparición. Además, cuenta con lectura y validación de casos en Haskell, motores de modelos proposicionales y de predicados finitos en Prolog, y un puente probado entre ambos lenguajes. Para una conclusión deducible, la terminal intenta primero una prueba por reglas de inferencia y, si no la encuentra, usa refutación completa por resolución con un certificado verificado. También muestra modelos para objetivos indeterminados, busca un conjunto mínimo de premisas contradictorias y permite guardar y abrir casos JSON. La presentación detallada de algunas conversiones lógicas y el manejo del coste de casos grandes todavía pueden mejorarse.

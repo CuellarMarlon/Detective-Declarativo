@@ -1,4 +1,5 @@
 import Caso
+import CasoJSON (cargarCaso, guardarCaso, listarCasos)
 import Contexto
 import Data.Char (isSpace)
 import Formula
@@ -18,6 +19,7 @@ menu = do
     putStrLn "  [2] Personas culpables      · Predicados"
     putStrLn "\n  ACCIONES"
     putStrLn "  [3] Crear un caso propio"
+    putStrLn "  [4] Abrir un caso guardado"
     putStrLn "  [R] Actualizar esta pantalla"
     putStrLn "  [0] Salir"
     putStrLn "\n  Elige un caso para ver sus premisas y resultados."
@@ -27,6 +29,7 @@ menu = do
         Just "1" -> ejecutarCaso casoProposicional >> menu
         Just "2" -> ejecutarCaso casoPredicados >> menu
         Just "3" -> crearCaso >> menu
+        Just "4" -> abrirCaso >> menu
         Just "r" -> menu
         Just "R" -> menu
         Just "0" -> despedida
@@ -81,6 +84,23 @@ esperarContinuar = do
     _ <- leerOpcion "  Presiona Enter para continuar... "
     return ()
 
+abrirCaso :: IO ()
+abrirCaso = do
+    limpiarPantalla
+    imprimirTitulo "ABRIR UN CASO" "Casos guardados en formato JSON"
+    casos <- listarCasos
+    case casos of
+        Left mensaje -> putStrLn ("\n  " ++ mensaje) >> esperarContinuar
+        Right [] -> putStrLn "\n  Todavía no hay casos guardados." >> esperarContinuar
+        Right nombres -> do
+            putStrLn "\n  Casos disponibles:"
+            mapM_ (putStrLn . ("  • " ++)) nombres
+            nombre <- preguntar "\n  Nombre del caso: "
+            resultado <- cargarCaso nombre
+            case resultado of
+                Left mensaje -> putStrLn ("\n  " ++ mensaje) >> esperarContinuar
+                Right caso -> ejecutarCaso caso
+
 crearCaso :: IO ()
 crearCaso = do
     limpiarPantalla
@@ -126,7 +146,21 @@ crearCaso = do
             case confirmar of
                 Just "n" -> putStrLn "Caso descartado."
                 Just "N" -> putStrLn "Caso descartado."
-                _ -> ejecutarCaso caso
+                _ -> do
+                    guardar <- leerOpcion "¿Guardar una copia JSON del caso? [s/N]: "
+                    case guardar of
+                        Just "s" -> guardarCasoInteractivo caso
+                        Just "S" -> guardarCasoInteractivo caso
+                        _ -> return ()
+                    ejecutarCaso caso
+
+guardarCasoInteractivo :: Caso -> IO ()
+guardarCasoInteractivo caso = do
+    nombre <- preguntar "Nombre del archivo (sin extensión): "
+    resultado <- guardarCaso nombre caso
+    case resultado of
+        Left mensaje -> putStrLn ("  No se guardó: " ++ mensaje)
+        Right ruta -> putStrLn ("  Caso guardado en " ++ ruta)
 
 mostrarLista :: String -> [String] -> IO ()
 mostrarLista etiqueta elementos =
@@ -195,13 +229,17 @@ ejecutarCaso caso = do
     putStrLn "\n  OBJETIVOS Y RESULTADOS"
     mapM_ (mostrarObjetivo caso) (zip [1 :: Int ..] (objetivosCaso caso))
     putStrLn "\n  El análisis se basa en modelos; las pruebas formales disponibles se muestran aparte."
-    opcion <- leerOpcion "\n  [R] Actualizar resultados  ·  [M] Menú  ·  [Enter] Volver: "
+    opcion <- leerOpcion "\n  [R] Actualizar  ·  [G] Guardar  ·  [M] Menú  ·  [Enter] Volver: "
     case opcion of
         Just "r" -> ejecutarCaso caso
         Just "R" -> ejecutarCaso caso
+        Just "g" -> guardarYVolver
+        Just "G" -> guardarYVolver
         Just "m" -> return ()
         Just "M" -> return ()
         _ -> return ()
+  where
+    guardarYVolver = guardarCasoInteractivo caso >> esperarContinuar >> ejecutarCaso caso
 
 mostrarPremisa :: (Int, Formula) -> IO ()
 mostrarPremisa (numero, formula) =

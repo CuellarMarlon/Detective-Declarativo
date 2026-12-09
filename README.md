@@ -4,7 +4,7 @@ Detective Declarativo es un proyecto de programación declarativa para resolver 
 
 La idea es que el usuario introduzca las premisas de un caso y una o varias preguntas. El sistema analizará la información y explicará sus respuestas con demostraciones o contraejemplos. Podrá trabajar tanto con lógica proposicional como con lógica de predicados.
 
-La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz de terminal. Actualmente permite explorar ejemplos y crear casos proposicionales o de predicados escribiendo sus declaraciones, premisas y objetivos.
+La aplicación se desarrolla con **Haskell y Prolog** y tiene una interfaz de terminal. Permite explorar ejemplos, crear casos proposicionales o de predicados, y guardar o volver a abrir los casos en archivos JSON dentro de `casos/`.
 
 ## Documentación
 
@@ -15,7 +15,7 @@ La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz 
 
 ## Estado actual
 
-El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores de modelos finitos, un demostrador completo por resolución con certificados verificados y una terminal para consultar ejemplos o crear casos manualmente. La búsqueda natural-deduction se mantiene como ruta rápida; el certificado completo de resolución cubre los casos que esa ruta no encuentra. Quedan pendientes la traducción de la clausificación a líneas de las reglas de la asignatura y guardar casos.
+El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores de modelos finitos, un demostrador completo por resolución con certificados verificados y una terminal para consultar ejemplos o crear, guardar y abrir casos. La búsqueda por reglas de inferencia se mantiene como ruta rápida; la resolución certificada cubre los casos que esa ruta no encuentra. Los casos guardados se escriben como JSON en `casos/`.
 
 ## Ejecutar el prototipo
 
@@ -25,7 +25,7 @@ Se necesitan SWI-Prolog, GHC (incluido `runghc`), Python 3 y Make. Desde la raí
 make run
 ```
 
-En una terminal interactiva, la aplicación limpia la pantalla al cambiar de vista. Usa `R` para volver a dibujar la pantalla actual, `M` o Enter para volver al menú desde un caso, y `0` para salir. La creación de un caso guía al usuario por datos, declaraciones, premisas y objetivos, y muestra un resumen para confirmar antes de resolverlo.
+En una terminal interactiva, la aplicación limpia la pantalla al cambiar de vista. Usa `R` para volver a dibujar, `G` para guardar el caso actual, `M` o Enter para volver al menú, y `0` para salir. Al crear un caso, el asistente guía al usuario por sus datos, declaraciones, premisas y objetivos; también permite guardarlo en JSON. La opción `[4]` abre casos guardados.
 
 Para ejecutar las pruebas del prototipo, los motores lógicos, el puente Haskell-Prolog y la terminal:
 
