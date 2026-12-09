@@ -128,6 +128,11 @@ main = do
                 return (case r of
                     Right nucleo -> map fst nucleo == [1, 3]
                     _ -> False))
+            , ("detener un motor que supera el tiempo asignado", do
+                r <- ejecutarPrologConLimite 100000 [] "sleep(2)"
+                return (case r of
+                    Left mensaje -> isInfixOf "El análisis superó el límite" mensaje
+                    _ -> False))
             ]
     resultados <- mapM ejecutar pruebas
     if and resultados then return () else exitFailure

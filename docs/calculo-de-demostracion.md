@@ -59,7 +59,7 @@ Para cada caso de prueba se comprobarán dos direcciones:
 
 También se probarán modelos de contraejemplo, modelos que confirmen posibilidades, conjuntos vacíos, cuantificadores anidados, relaciones de varios argumentos y contradicciones. La búsqueda completa no tiene un límite de profundidad que pueda ocultar una refutación válida; su límite práctico es el tiempo y el tamaño de la forma clausular.
 
-El coste puede ser exponencial en el número de átomos básicos. Los casos grandes pueden tardar o consumir muchos recursos; aún falta añadir un límite de ejecución que permita informar de ese caso sin confundirlo con una demostración de que algo no se deduce.
+El coste puede ser exponencial en el número de átomos básicos. Los intentos de prueba rápida tienen un límite de 3 segundos y cada análisis completo por modelos o resolución uno de 30 segundos. Si se alcanza el límite, la terminal informa que no pudo completar el análisis y no lo presenta como una conclusión lógica.
 
 ## 7. Situación actual
 

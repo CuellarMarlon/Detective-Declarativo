@@ -8,6 +8,7 @@ module PrologBridge
     , instanciarVariableBusqueda
     , modelosFormula
     , nucleoInconsistente
+    , ejecutarPrologConLimite
     ) where
 
 import Contexto
@@ -16,6 +17,7 @@ import Formula
 import Objetivo
 import System.Exit (ExitCode(..))
 import System.Process (readProcessWithExitCode)
+import System.Timeout (timeout)
 import Text.Read (readMaybe)
 import ValidarContexto (validarContexto)
 import ValidarFormula (validarFormula)
@@ -60,18 +62,11 @@ demostrarProposicional premisas meta
                 ++ prologLista (map formulaProlog premisas) ++ ","
                 ++ formulaProlog meta ++ ",Prueba),"
                 ++ "demostrador_proposicional:imprimir_prueba(Prueba)"
-        (codigo, salida, _) <- readProcessWithExitCode
-            "swipl"
-            [ "-q"
-            , "-s", "prolog/demostrador_proposicional.pl"
-            , "-s", "prolog/verificador_proposicional.pl"
-            , "-g", objetivo
-            , "-t", "halt"
-            ]
-            ""
-        case codigo of
-            ExitFailure _ -> demostrarPorResolucion (Contexto [] [] [] []) premisas meta
-            ExitSuccess -> case filter (not . null) (lines salida) of
+        resultado <- ejecutarPrologConLimite (3 * 1000000)
+            ["prolog/demostrador_proposicional.pl", "prolog/verificador_proposicional.pl"] objetivo
+        case resultado of
+            Left _ -> demostrarPorResolucion (Contexto [] [] [] []) premisas meta
+            Right salida -> case filter (not . null) (lines salida) of
                 [] -> demostrarPorResolucion (Contexto [] [] [] []) premisas meta
                 pasos -> return (Right pasos)
 
@@ -102,20 +97,13 @@ demostrarFormula contexto premisas meta
 
 ejecutarDemostrador :: String -> IO (Either String [String])
 ejecutarDemostrador objetivo = do
-    (codigo, salida, errores) <- readProcessWithExitCode
-        "swipl"
-        [ "-q"
-        , "-s", "prolog/demostrador_proposicional.pl"
-        , "-s", "prolog/verificador_proposicional.pl"
-        , "-g", objetivo
-        , "-t", "halt"
-        ]
-        ""
-    case codigo of
-        ExitFailure _ -> return (Left (if null errores then salida else errores))
-        ExitSuccess -> case filter (not . null) (lines salida) of
-            [] -> return (Left "No se encontro una demostracion con las reglas actuales.")
-            pasos -> return (Right pasos)
+    resultado <- ejecutarPrologConLimite (3 * 1000000)
+        ["prolog/demostrador_proposicional.pl", "prolog/verificador_proposicional.pl"] objetivo
+    return $ case resultado of
+        Left mensaje -> Left mensaje
+        Right salida -> case filter (not . null) (lines salida) of
+            [] -> Left "No se encontro una demostracion con las reglas actuales."
+            pasos -> Right pasos
 
 -- Respaldo completo para el fragmento finito: clausificacion y resolucion.
 demostrarPorResolucion :: Contexto -> [Formula] -> Formula -> IO (Either String [String])
@@ -130,15 +118,12 @@ demostrarPorResolucion contexto premisas meta = do
             ++ "resolucion_finita:verificar_certificado("
             ++ dominios ++ "," ++ premisasProlog ++ "," ++ metaProlog ++ ",Certificado),"
             ++ "resolucion_finita:imprimir_certificado(Certificado)"
-    (codigo, salida, errores) <- readProcessWithExitCode
-        "swipl"
-        ["-q", "-s", "prolog/resolucion_finita.pl", "-g", objetivo, "-t", "halt"]
-        ""
-    case codigo of
-        ExitFailure _ -> return (Left (if null errores then salida else errores))
-        ExitSuccess -> case filter (not . null) (lines salida) of
-            [] -> return (Left "No se encontro una demostracion refutacional para este caso.")
-            pasos -> return (Right ("Prueba completa por resolucion:" : pasos))
+    resultado <- ejecutarProlog ["prolog/resolucion_finita.pl"] objetivo
+    return $ case resultado of
+        Left mensaje -> Left mensaje
+        Right salida -> case filter (not . null) (lines salida) of
+            [] -> Left "No se encontro una demostracion refutacional para este caso."
+            pasos -> Right ("Prueba completa por resolucion:" : pasos)
 
 modelosFormula :: Contexto -> [Formula] -> Formula -> IO (Either String [String])
 modelosFormula contexto premisas consulta = do
@@ -164,13 +149,10 @@ modelosFormula contexto premisas consulta = do
                     ++ " -> writeln('MODELO_NEGATIVO'),"
                     ++ "logica_predicados:imprimir_modelo(ModeloNegativo)"
                     ++ " ; writeln('MODELO_NEGATIVO: no existe'))"
-            (codigo, salida, erroresProceso) <- readProcessWithExitCode
-                "swipl"
-                ["-q", "-s", "prolog/logica_predicados.pl", "-g", objetivo, "-t", "halt"]
-                ""
-            case codigo of
-                ExitFailure _ -> return (Left (if null erroresProceso then salida else erroresProceso))
-                ExitSuccess -> return (Right (filter (not . null) (lines salida)))
+            resultado <- ejecutarProlog ["prolog/logica_predicados.pl"] objetivo
+            return (linesFiltradas <$> resultado)
+  where
+    linesFiltradas = filter (not . null) . lines
 
 nucleoInconsistente :: Contexto -> [Formula] -> IO (Either String [(Int, Formula)])
 nucleoInconsistente contexto premisas = do
@@ -181,18 +163,14 @@ nucleoInconsistente contexto premisas = do
         objetivo = "logica_predicados:nucleo_inconsistente("
             ++ dominios ++ "," ++ premisasProlog ++ ",Indices,_),"
             ++ "write_term(Indices,[quoted(true)]),nl"
-    (codigo, salida, errores) <- readProcessWithExitCode
-        "swipl"
-        ["-q", "-s", "prolog/logica_predicados.pl", "-g", objetivo, "-t", "halt"]
-        ""
-    case codigo of
-        ExitFailure _ -> return (Left (if null errores then salida else errores))
-        ExitSuccess -> case filter (not . null) (lines salida) of
+    resultado <- ejecutarProlog ["prolog/logica_predicados.pl"] objetivo
+    return $ do
+        salida <- resultado
+        case filter (not . null) (lines salida) of
             [texto] -> case readMaybe texto of
-                Just indices -> return (Right
-                    [(indice, premisas !! (indice - 1)) | indice <- indices])
-                Nothing -> return (Left "El motor devolvio un nucleo de inconsistencia invalido.")
-            _ -> return (Left "No se encontro un conjunto de premisas contradictorias.")
+                Just indices -> Right [(indice, premisas !! (indice - 1)) | indice <- indices]
+                Nothing -> Left "El motor devolvio un nucleo de inconsistencia invalido."
+            _ -> Left "No se encontro un conjunto de premisas contradictorias."
 
 resolverObjetivo :: Contexto -> [Formula] -> Objetivo -> IO (Either String Respuesta)
 resolverObjetivo contexto premisas objetivo = do
@@ -238,19 +216,31 @@ ejecutarMotor contexto premisas consulta = do
         objetivo = "logica_predicados:analizar(" ++ dominios ++ ","
             ++ premisasProlog ++ "," ++ consultaProlog ++ ",Resultado),"
             ++ "write(Resultado),nl"
-    (codigo, salida, errores) <- readProcessWithExitCode
-        "swipl"
-        [ "-q"
-        , "-s", "prolog/logica_predicados.pl"
-        , "-g", objetivo
-        , "-t", "halt"
-        ]
-        ""
-    case codigo of
-        ExitSuccess -> case filter (not . null) (lines salida) of
-            [resultado] -> return (Right resultado)
-            _ -> return (Left "El motor Prolog no devolvio un resultado reconocible.")
-        ExitFailure _ -> return (Left (if null errores then salida else errores))
+    resultado <- ejecutarProlog ["prolog/logica_predicados.pl"] objetivo
+    return $ do
+        salida <- resultado
+        case filter (not . null) (lines salida) of
+            [estado] -> Right estado
+            _ -> Left "El motor Prolog no devolvio un resultado reconocible."
+
+-- Evita que la expansion finita y la resolucion de un caso grande bloqueen la terminal.
+ejecutarProlog :: [FilePath] -> String -> IO (Either String String)
+ejecutarProlog = ejecutarPrologConLimite (30 * 1000000)
+
+ejecutarPrologConLimite :: Int -> [FilePath] -> String -> IO (Either String String)
+ejecutarPrologConLimite limiteMicros archivos objetivo = do
+    let argumentos = ["-q"] ++ concatMap (\archivo -> ["-s", archivo]) archivos
+            ++ ["-g", objetivo, "-t", "halt"]
+        segundos = (limiteMicros + 999999) `div` 1000000
+        unidad = if segundos == 1 then " segundo" else " segundos"
+    resultado <- timeout limiteMicros
+        (readProcessWithExitCode "swipl" argumentos "")
+    return $ case resultado of
+        Nothing -> Left ("El análisis superó el límite de "
+            ++ show segundos ++ unidad ++ "; intenta reducir el caso.")
+        Just (ExitSuccess, salida, _) -> Right salida
+        Just (ExitFailure _, salida, errores) ->
+            Left (if null errores then salida else errores)
 
 convertirEstado :: String -> Either String EstadoLogico
 convertirEstado "se_deduce" = Right Deducida

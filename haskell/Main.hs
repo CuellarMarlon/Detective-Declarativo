@@ -17,9 +17,10 @@ menu = do
     putStrLn "\n  CASOS DE EJEMPLO"
     putStrLn "  [1] Sospechosos A y B       · Proposicional"
     putStrLn "  [2] Personas culpables      · Predicados"
+    putStrLn "  [3] Biblioteca de problemas · 5 casos avanzados"
     putStrLn "\n  ACCIONES"
-    putStrLn "  [3] Crear un caso propio"
-    putStrLn "  [4] Abrir un caso guardado"
+    putStrLn "  [4] Crear un caso propio"
+    putStrLn "  [5] Abrir un caso guardado"
     putStrLn "  [R] Actualizar esta pantalla"
     putStrLn "  [0] Salir"
     putStrLn "\n  Elige un caso para ver sus premisas y resultados."
@@ -28,8 +29,9 @@ menu = do
         Nothing -> despedida
         Just "1" -> ejecutarCaso casoProposicional >> menu
         Just "2" -> ejecutarCaso casoPredicados >> menu
-        Just "3" -> crearCaso >> menu
-        Just "4" -> abrirCaso >> menu
+        Just "3" -> menuProblemas >> menu
+        Just "4" -> crearCaso >> menu
+        Just "5" -> abrirCaso >> menu
         Just "r" -> menu
         Just "R" -> menu
         Just "0" -> despedida
@@ -47,6 +49,30 @@ leerOpcion mensaje = do
 
 despedida :: IO ()
 despedida = putStrLn "\n  Hasta pronto."
+
+menuProblemas :: IO ()
+menuProblemas = do
+    limpiarPantalla
+    imprimirTitulo "BIBLIOTECA DE PROBLEMAS" "Casos publicados y ejercicios de lógica"
+    putStrLn "\n  [1] Nobles y cazadores · proposicional"
+    putStrLn "  [2] Holmes y Watson · predicados"
+    putStrLn "  [3] Red de sospechosos · relación simétrica"
+    putStrLn "  [4] ¿Todos confían en alguien? · cuantificadores"
+    putStrLn "  [5] Siete sospechosos de Craig · proposicional"
+    putStrLn "  [0] Volver al menú principal"
+    opcion <- leerOpcion "\n  Selección: "
+    case opcion of
+        Nothing -> return ()
+        Just "1" -> ejecutarCaso casoGoodman
+        Just "2" -> ejecutarCaso casoHolmesWatson
+        Just "3" -> ejecutarCaso casoRedSospechosos
+        Just "4" -> ejecutarCaso casoOrdenCuantificadores
+        Just "5" -> ejecutarCaso casoCraigSiete
+        Just "0" -> return ()
+        Just _ -> do
+            putStrLn "\n  Esa opción no existe."
+            esperarContinuar
+            menuProblemas
 
 limpiarPantalla :: IO ()
 limpiarPantalla = do
@@ -258,26 +284,34 @@ mostrarObjetivo caso (numero, objetivo) = do
         Left errorValidacion -> putStrLn ("  │ Error: " ++ errorValidacion)
         Right respuesta -> do
             mostrarRespuesta respuesta
-            case (objetivo, respuesta) of
-                (Demostrar formula, RespuestaDemostracion Deducida) ->
-                    mostrarDemostracion (contextoCaso caso) (premisasCaso caso) formula
-                (Demostrar formula, RespuestaDemostracion NegacionDeducida) ->
-                    mostrarDemostracion (contextoCaso caso) (premisasCaso caso) (Negacion formula)
-                (Demostrar formula, RespuestaDemostracion Indeterminada) ->
-                    mostrarModelos (contextoCaso caso) (premisasCaso caso) formula
-                (Posibilidad formula, RespuestaPosibilidad False) ->
-                    mostrarDemostracion (contextoCaso caso) (premisasCaso caso) (Negacion formula)
-                (Posibilidad formula, RespuestaPosibilidad True) ->
-                    mostrarModelos (contextoCaso caso) (premisasCaso caso) formula
-                (Buscar variable conjunto formula, RespuestaBusqueda resultados) ->
-                    mapM_ (mostrarEvidenciaBusqueda (contextoCaso caso) (premisasCaso caso)
-                        variable formula) resultados
-                    >> if any ((== PremisasInconsistentes) . snd) resultados
-                        then mostrarNucleo caso
-                        else return ()
-                (_, RespuestaInconsistente) -> mostrarNucleo caso
-                (_, RespuestaDemostracion PremisasInconsistentes) -> mostrarNucleo caso
+            explicar <- leerOpcion "  ¿Quieres ver la justificación? [s/N]: "
+            case explicar of
+                Just "s" -> mostrarJustificacion caso objetivo respuesta
+                Just "S" -> mostrarJustificacion caso objetivo respuesta
                 _ -> return ()
+
+mostrarJustificacion :: Caso -> Objetivo -> Respuesta -> IO ()
+mostrarJustificacion caso objetivo respuesta =
+    case (objetivo, respuesta) of
+        (Demostrar formula, RespuestaDemostracion Deducida) ->
+            mostrarDemostracion (contextoCaso caso) (premisasCaso caso) formula
+        (Demostrar formula, RespuestaDemostracion NegacionDeducida) ->
+            mostrarDemostracion (contextoCaso caso) (premisasCaso caso) (Negacion formula)
+        (Demostrar formula, RespuestaDemostracion Indeterminada) ->
+            mostrarModelos (contextoCaso caso) (premisasCaso caso) formula
+        (Posibilidad formula, RespuestaPosibilidad False) ->
+            mostrarDemostracion (contextoCaso caso) (premisasCaso caso) (Negacion formula)
+        (Posibilidad formula, RespuestaPosibilidad True) ->
+            mostrarModelos (contextoCaso caso) (premisasCaso caso) formula
+        (Buscar variable _ formula, RespuestaBusqueda resultados) -> do
+            mapM_ (mostrarEvidenciaBusqueda (contextoCaso caso) (premisasCaso caso)
+                variable formula) resultados
+            if any ((== PremisasInconsistentes) . snd) resultados
+                then mostrarNucleo caso
+                else return ()
+        (_, RespuestaInconsistente) -> mostrarNucleo caso
+        (_, RespuestaDemostracion PremisasInconsistentes) -> mostrarNucleo caso
+        _ -> return ()
 
 mostrarNucleo :: Caso -> IO ()
 mostrarNucleo caso = do
@@ -404,3 +438,87 @@ casoPredicados = Caso
     [ Demostrar (Predicado "sospechoso" [Individuo "ana"])
     , Buscar "y" "persona" (Predicado "culpable" [Variable "y"])
     ]
+
+casoGoodman :: Caso
+casoGoodman = Caso
+    "Nobles y cazadores (variante de Goodman)"
+    (Contexto ["NA", "NB", "NC", "dijoCazadorA"] [] [] [])
+    [ Equivalencia (Proposicion "NA")
+        (Disyuncion
+            (Conjuncion (Proposicion "dijoCazadorA") (Negacion (Proposicion "NA")))
+            (Conjuncion (Negacion (Proposicion "dijoCazadorA")) (Proposicion "NA")))
+    , Equivalencia (Proposicion "NB") (Proposicion "dijoCazadorA")
+    , Equivalencia (Proposicion "NB") (Negacion (Proposicion "NC"))
+    , Equivalencia (Proposicion "NC") (Proposicion "NA")
+    ]
+    [ Demostrar (Proposicion "NA")
+    , Demostrar (Proposicion "NB")
+    , Demostrar (Proposicion "NC")
+    ]
+
+casoHolmesWatson :: Caso
+casoHolmesWatson = Caso
+    "Holmes y Watson: el canguro y el zoológico"
+    (Contexto [] ["holmes", "watson"] [("persona", ["holmes", "watson"])]
+        [("vioCanguro", 1), ("visitoAustralia", 1), ("visitoZoo", 1)])
+    [ Negacion (Predicado "visitoAustralia" [Individuo "holmes"])
+    , Negacion (Predicado "visitoAustralia" [Individuo "watson"])
+    , ParaTodo "x" "persona"
+        (Implicacion
+            (Predicado "vioCanguro" [Variable "x"])
+            (Disyuncion
+                (Predicado "visitoAustralia" [Variable "x"])
+                (Predicado "visitoZoo" [Variable "x"])))
+    , Negacion (Predicado "vioCanguro" [Individuo "watson"])
+    , Predicado "vioCanguro" [Individuo "holmes"]
+    ]
+    [Demostrar (Predicado "visitoZoo" [Individuo "holmes"])]
+
+casoRedSospechosos :: Caso
+casoRedSospechosos = Caso
+    "Red de sospechosos: un vínculo común"
+    (Contexto [] ["ana", "bruno", "clara"]
+        [("persona", ["ana", "bruno", "clara"])] [("vinculo", 2)])
+    [ ParaTodo "x" "persona"
+        (ParaTodo "y" "persona"
+            (Implicacion
+                (Predicado "vinculo" [Variable "x", Variable "y"])
+                (Predicado "vinculo" [Variable "y", Variable "x"])))
+    , Predicado "vinculo" [Individuo "ana", Individuo "bruno"]
+    , Predicado "vinculo" [Individuo "ana", Individuo "clara"]
+    ]
+    [ Demostrar
+        (Existe "u" "persona"
+            (Conjuncion
+                (Predicado "vinculo" [Individuo "bruno", Variable "u"])
+                (Predicado "vinculo" [Individuo "clara", Variable "u"])))
+    ]
+
+casoOrdenCuantificadores :: Caso
+casoOrdenCuantificadores = Caso
+    "¿Cada sospechoso confía en la misma persona?"
+    (Contexto [] ["ana", "bruno", "clara"]
+        [("persona", ["ana", "bruno", "clara"])] [("confiaEn", 2)])
+    [ParaTodo "x" "persona"
+        (Existe "y" "persona" (Predicado "confiaEn" [Variable "x", Variable "y"]))]
+    [Demostrar
+        (Existe "y" "persona"
+            (ParaTodo "x" "persona"
+                (Predicado "confiaEn" [Variable "x", Variable "y"]))) ]
+
+casoCraigSiete :: Caso
+casoCraigSiete = Caso
+    "Los siete sospechosos de Craig"
+    (Contexto ["A", "B", "C", "D", "E", "F", "G"] [] [] [])
+    [ Implicacion
+        (Conjuncion (Negacion (Proposicion "E")) (Negacion (Proposicion "F")))
+        (Disyuncion (Negacion (Proposicion "C")) (Negacion (Proposicion "D")))
+    , Implicacion (Proposicion "B")
+        (Conjuncion (Proposicion "A") (Proposicion "C"))
+    , Implicacion (Proposicion "F")
+        (Conjuncion (Proposicion "G") (Proposicion "E"))
+    ]
+    [Demostrar
+        (Implicacion
+            (Negacion (Conjuncion (Proposicion "E") (Proposicion "A")))
+            (Negacion (Conjuncion (Proposicion "B") (Proposicion "D"))))]

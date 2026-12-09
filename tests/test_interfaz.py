@@ -13,7 +13,7 @@ class InterfazCasosTest(unittest.TestCase):
         raiz = Path(__file__).resolve().parent.parent
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
-            input="1\n0\n",
+            input="1\ns\ns\n0\n",
             text=True,
             capture_output=True,
             cwd=raiz,
@@ -32,7 +32,7 @@ class InterfazCasosTest(unittest.TestCase):
         raiz = Path(__file__).resolve().parent.parent
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
-            input="2\n0\n",
+            input="2\ns\ns\n0\n",
             text=True,
             capture_output=True,
             cwd=raiz,
@@ -52,7 +52,7 @@ class InterfazCasosTest(unittest.TestCase):
 
     def test_creacion_de_caso_proposicional(self):
         raiz = Path(__file__).resolve().parent.parent
-        entrada = "3\nCaso escrito por usuario\nA,B\n\n\n\nB implica A\nno A\n\ndemostrar: no B\n\n0\n"
+        entrada = "4\nCaso escrito por usuario\nA,B\n\n\n\nB implica A\nno A\n\ndemostrar: no B\n\ns\nn\ns\nM\n0\n"
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
             input=entrada,
@@ -69,7 +69,7 @@ class InterfazCasosTest(unittest.TestCase):
 
     def test_caso_inconsistente_muestra_premisas_en_conflicto(self):
         raiz = Path(__file__).resolve().parent.parent
-        entrada = "3\nDeclaraciones incompatibles\nA\n\n\n\nA\nno A\n\ndemostrar: A\n\nS\n"
+        entrada = "4\nDeclaraciones incompatibles\nA\n\n\n\nA\nno A\n\ndemostrar: A\n\ns\nn\ns\nM\n0\n"
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
             input=entrada,
@@ -91,8 +91,8 @@ class InterfazCasosTest(unittest.TestCase):
             entorno["DETECTIVE_CASES_DIR"] = directorio_casos
             crear = subprocess.run(
                 ["runghc", "-ihaskell", "haskell/Main.hs"],
-                input=("3\nCaso persistente\nA,B\n\n\n\nB implica A\nno A\n\n"
-                       "demostrar: no B\n\ns\ns\ncaso_prueba\nM\n0\n"),
+                input=("4\nCaso persistente\nA,B\n\n\n\nB implica A\nno A\n\n"
+                       "demostrar: no B\n\ns\ns\ncaso_prueba\ns\nM\n0\n"),
                 text=True,
                 capture_output=True,
                 cwd=raiz,
@@ -109,7 +109,7 @@ class InterfazCasosTest(unittest.TestCase):
 
             abrir = subprocess.run(
                 ["runghc", "-ihaskell", "haskell/Main.hs"],
-                input="4\ncaso_prueba\nM\n0\n",
+                input="5\ncaso_prueba\ns\nM\n0\n",
                 text=True,
                 capture_output=True,
                 cwd=raiz,
@@ -119,6 +119,67 @@ class InterfazCasosTest(unittest.TestCase):
             )
             self.assertIn("Caso persistente", abrir.stdout)
             self.assertIn("La conclusión se deduce de las premisas.", abrir.stdout)
+
+    def test_biblioteca_incluye_y_resuelve_caso_de_holmes(self):
+        raiz = Path(__file__).resolve().parent.parent
+        resultado = subprocess.run(
+            ["runghc", "-ihaskell", "haskell/Main.hs"],
+            input="3\n2\ns\nM\n0\n",
+            text=True,
+            capture_output=True,
+            cwd=raiz,
+            timeout=60,
+            check=True,
+        )
+        self.assertIn("Holmes y Watson", resultado.stdout)
+        self.assertIn("visitoZoo(holmes)", resultado.stdout)
+        self.assertIn("La conclusión se deduce de las premisas.", resultado.stdout)
+        self.assertIn("Prueba de: visitoZoo(holmes)", resultado.stdout)
+
+    def test_biblioteca_completa_de_problemas(self):
+        raiz = Path(__file__).resolve().parent.parent
+        selecciones = [
+            "3", "1", "s", "s", "s", "M",
+            "3", "2", "s", "M",
+            "3", "3", "s", "M",
+            "3", "4", "s", "M",
+            "3", "5", "s", "M",
+            "0",
+        ]
+        resultado = subprocess.run(
+            ["runghc", "-ihaskell", "haskell/Main.hs"],
+            input="\n".join(selecciones) + "\n",
+            text=True,
+            capture_output=True,
+            cwd=raiz,
+            timeout=180,
+            check=True,
+        )
+        for titulo in [
+            "Nobles y cazadores",
+            "Holmes y Watson",
+            "Red de sospechosos",
+            "confía en la misma persona",
+            "Los siete sospechosos de Craig",
+        ]:
+            self.assertIn(titulo, resultado.stdout)
+        self.assertIn("MODELO_POSITIVO", resultado.stdout)
+        self.assertIn("MODELO_NEGATIVO", resultado.stdout)
+
+    def test_justificacion_se_muestra_solo_si_el_usuario_la_pide(self):
+        raiz = Path(__file__).resolve().parent.parent
+        resultado = subprocess.run(
+            ["runghc", "-ihaskell", "haskell/Main.hs"],
+            input="1\nn\nn\nM\n0\n",
+            text=True,
+            capture_output=True,
+            cwd=raiz,
+            timeout=60,
+            check=True,
+        )
+        self.assertIn("Estado:", resultado.stdout)
+        self.assertNotIn("Demostración formal encontrada", resultado.stdout)
+        self.assertNotIn("MODELO_POSITIVO", resultado.stdout)
 
 
 if __name__ == "__main__":

@@ -81,8 +81,10 @@ Ya existe una búsqueda inicial de pruebas por reglas de inferencia. Para garant
 - Guardar y abrir casos mediante archivos JSON sencillos.
 - Presentar resultados, contradicciones y explicaciones de forma ordenada.
 - Mostrar mensajes claros ante errores o consultas que no puedan completarse.
+- Permitir pedir la justificación o los modelos desde la pantalla de resultados.
+- Detener consultas que superen el límite de ejecución y avisar al usuario.
 
-**Resultado esperado:** se puede recorrer un caso completo desde la terminal, desde su creación hasta la consulta de las respuestas.
+**Resultado esperado:** se puede recorrer, guardar y volver a abrir un caso desde la terminal, consultar sus respuestas y pedir sus justificaciones.
 
 ## 8. Preparar ejemplos y comprobar el conjunto
 
