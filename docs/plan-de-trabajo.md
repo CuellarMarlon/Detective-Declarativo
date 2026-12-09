@@ -72,7 +72,7 @@ Este plan divide el desarrollo de Detective Declarativo en partes pequeñas. Al 
 
 La revisión de las reglas y el diseño de las explicaciones comenzarán desde las etapas anteriores, para que el motor pueda conservar la información necesaria. Esta etapa completa y verifica la generación de demostraciones tanto para proposiciones como para predicados. Si la búsqueda no logra construir una demostración, el sistema deberá indicarlo con claridad y no presentar una comprobación mediante modelos como si fuera una prueba formal.
 
-Ya existe una primera búsqueda de pruebas proposicionales y una implementación inicial para predicados que usa instanciación universal y generalización existencial. La generalización universal está limitada al dominio finito completo y comprueba cada individuo. La cobertura debe ampliarse y contrastarse con más ejercicios y con las condiciones exactas de las reglas de la asignatura.
+Ya existe una búsqueda inicial de pruebas por reglas RI. Para garantizar cobertura dentro del fragmento finito, se añadió clausificación, resolución y un verificador de certificados. La clausificación se comprueba contra todas las asignaciones finitas y cada paso de resolución cita sus cláusulas de origen. Falta convertir las transformaciones a forma clausular en una derivación detallada con leyes de la hoja y validar más ejercicios.
 
 ## 7. Completar la aplicación de terminal
 

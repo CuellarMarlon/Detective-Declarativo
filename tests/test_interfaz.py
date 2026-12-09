@@ -21,6 +21,7 @@ class InterfazCasosTest(unittest.TestCase):
         self.assertIn("La conclusión se deduce de las premisas.", resultado.stdout)
         self.assertIn("Demostración formal encontrada", resultado.stdout)
         self.assertIn("RI7 — Modus tollens", resultado.stdout)
+        self.assertIn("Prueba de: no B", resultado.stdout)
         self.assertIn("No, la situación no es posible", resultado.stdout)
         self.assertIn("Hasta pronto.", resultado.stdout)
 
@@ -41,6 +42,8 @@ class InterfazCasosTest(unittest.TestCase):
         self.assertIn("bruno: Las premisas no determinan", resultado.stdout)
         self.assertIn("RI14 — Instanciacion universal", resultado.stdout)
         self.assertIn("RI1 — Modus ponens", resultado.stdout)
+        self.assertIn("MODELO_POSITIVO", resultado.stdout)
+        self.assertIn("MODELO_NEGATIVO", resultado.stdout)
         self.assertIn("RI14 — Instanciacion universal", resultado.stdout)
         self.assertIn("RI1 — Modus ponens", resultado.stdout)
 
@@ -60,6 +63,23 @@ class InterfazCasosTest(unittest.TestCase):
         self.assertIn("B implica A", resultado.stdout)
         self.assertIn("La conclusión se deduce de las premisas.", resultado.stdout)
         self.assertNotIn("No se pudo crear el caso", resultado.stdout)
+
+    def test_caso_inconsistente_muestra_premisas_en_conflicto(self):
+        raiz = Path(__file__).resolve().parent.parent
+        entrada = "3\nDeclaraciones incompatibles\nA\n\n\n\nA\nno A\n\ndemostrar: A\n\nS\n"
+        resultado = subprocess.run(
+            ["runghc", "-ihaskell", "haskell/Main.hs"],
+            input=entrada,
+            text=True,
+            capture_output=True,
+            cwd=raiz,
+            timeout=60,
+            check=True,
+        )
+        self.assertIn("Las premisas son inconsistentes.", resultado.stdout)
+        self.assertIn("Premisas que ya bastan para producir la contradicción", resultado.stdout)
+        self.assertIn("Premisa 1: A", resultado.stdout)
+        self.assertIn("Premisa 2: no A", resultado.stdout)
 
 
 if __name__ == "__main__":

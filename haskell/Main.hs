@@ -223,16 +223,63 @@ mostrarObjetivo caso (numero, objetivo) = do
             case (objetivo, respuesta) of
                 (Demostrar formula, RespuestaDemostracion Deducida) ->
                     mostrarDemostracion (contextoCaso caso) (premisasCaso caso) formula
+                (Demostrar formula, RespuestaDemostracion NegacionDeducida) ->
+                    mostrarDemostracion (contextoCaso caso) (premisasCaso caso) (Negacion formula)
+                (Demostrar formula, RespuestaDemostracion Indeterminada) ->
+                    mostrarModelos (contextoCaso caso) (premisasCaso caso) formula
+                (Posibilidad formula, RespuestaPosibilidad False) ->
+                    mostrarDemostracion (contextoCaso caso) (premisasCaso caso) (Negacion formula)
+                (Posibilidad formula, RespuestaPosibilidad True) ->
+                    mostrarModelos (contextoCaso caso) (premisasCaso caso) formula
+                (Buscar variable conjunto formula, RespuestaBusqueda resultados) ->
+                    mapM_ (mostrarEvidenciaBusqueda (contextoCaso caso) (premisasCaso caso)
+                        variable formula) resultados
+                    >> if any ((== PremisasInconsistentes) . snd) resultados
+                        then mostrarNucleo caso
+                        else return ()
+                (_, RespuestaInconsistente) -> mostrarNucleo caso
+                (_, RespuestaDemostracion PremisasInconsistentes) -> mostrarNucleo caso
                 _ -> return ()
+
+mostrarNucleo :: Caso -> IO ()
+mostrarNucleo caso = do
+    resultado <- nucleoInconsistente (contextoCaso caso) (premisasCaso caso)
+    case resultado of
+        Left mensaje -> putStrLn ("  │ No se pudo localizar el conflicto: " ++ mensaje)
+        Right nucleo -> do
+            putStrLn "  │ Premisas que ya bastan para producir la contradicción:"
+            mapM_ (\(numero, formula) ->
+                putStrLn ("  │   Premisa " ++ show numero ++ ": " ++ mostrarFormula formula)) nucleo
+
+mostrarEvidenciaBusqueda :: Contexto -> [Formula] -> String -> Formula -> (String, EstadoLogico) -> IO ()
+mostrarEvidenciaBusqueda contexto premisas variable formula (individuo, estado) =
+    case estado of
+        Deducida -> mostrarDemostracion contexto premisas
+            (instanciarVariableBusqueda variable individuo formula)
+        NegacionDeducida -> mostrarDemostracion contexto premisas
+            (Negacion (instanciarVariableBusqueda variable individuo formula))
+        Indeterminada -> mostrarModelos contexto premisas
+            (instanciarVariableBusqueda variable individuo formula)
+        _ -> return ()
 
 mostrarDemostracion :: Contexto -> [Formula] -> Formula -> IO ()
 mostrarDemostracion contexto premisas formula = do
     resultado <- demostrarFormula contexto premisas formula
+    putStrLn ("  │ Prueba de: " ++ mostrarFormula formula)
     case resultado of
         Left mensaje -> putStrLn ("  │ " ++ mensaje)
         Right pasos -> do
             putStrLn "  │ Demostración formal encontrada:"
             mapM_ (putStrLn . ("  │   " ++)) pasos
+
+mostrarModelos :: Contexto -> [Formula] -> Formula -> IO ()
+mostrarModelos contexto premisas formula = do
+    resultado <- modelosFormula contexto premisas formula
+    case resultado of
+        Left mensaje -> putStrLn ("  │ No se pudieron mostrar los modelos: " ++ mensaje)
+        Right lineas -> do
+            putStrLn "  │ Interpretaciones compatibles con las premisas:"
+            mapM_ (putStrLn . ("  │   " ++)) lineas
 
 mostrarRespuesta :: Respuesta -> IO ()
 mostrarRespuesta (RespuestaDemostracion estado) =

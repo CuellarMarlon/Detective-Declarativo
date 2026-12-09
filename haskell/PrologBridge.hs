@@ -5,6 +5,9 @@ module PrologBridge
     , analizarFormula
     , demostrarProposicional
     , demostrarFormula
+    , instanciarVariableBusqueda
+    , modelosFormula
+    , nucleoInconsistente
     ) where
 
 import Contexto
@@ -13,6 +16,7 @@ import Formula
 import Objetivo
 import System.Exit (ExitCode(..))
 import System.Process (readProcessWithExitCode)
+import Text.Read (readMaybe)
 import ValidarContexto (validarContexto)
 import ValidarFormula (validarFormula)
 
@@ -52,15 +56,23 @@ demostrarProposicional premisas meta
         let objetivo = "demostrador_proposicional:demostrar("
                 ++ prologLista (map formulaProlog premisas) ++ ","
                 ++ formulaProlog meta ++ ",Prueba),"
+                ++ "verificador_proposicional:verificar_proposicional("
+                ++ prologLista (map formulaProlog premisas) ++ ","
+                ++ formulaProlog meta ++ ",Prueba),"
                 ++ "demostrador_proposicional:imprimir_prueba(Prueba)"
-        (codigo, salida, errores) <- readProcessWithExitCode
+        (codigo, salida, _) <- readProcessWithExitCode
             "swipl"
-            ["-q", "-s", "prolog/demostrador_proposicional.pl", "-g", objetivo, "-t", "halt"]
+            [ "-q"
+            , "-s", "prolog/demostrador_proposicional.pl"
+            , "-s", "prolog/verificador_proposicional.pl"
+            , "-g", objetivo
+            , "-t", "halt"
+            ]
             ""
         case codigo of
-            ExitFailure _ -> return (Left (if null errores then salida else errores))
+            ExitFailure _ -> demostrarPorResolucion (Contexto [] [] [] []) premisas meta
             ExitSuccess -> case filter (not . null) (lines salida) of
-                [] -> return (Left "No se encontro una demostracion con las reglas actuales.")
+                [] -> demostrarPorResolucion (Contexto [] [] [] []) premisas meta
                 pasos -> return (Right pasos)
 
 demostrarFormula :: Contexto -> [Formula] -> Formula -> IO (Either String [String])
@@ -79,20 +91,108 @@ demostrarFormula contexto premisas meta
                     objetivo = "demostrador_proposicional:demostrar_predicados("
                         ++ dominios ++ "," ++ prologLista (map formulaProlog premisas)
                         ++ "," ++ formulaProlog meta ++ ",Prueba),"
+                        ++ "verificador_proposicional:verificar_predicados("
+                        ++ dominios ++ "," ++ prologLista (map formulaProlog premisas)
+                        ++ "," ++ formulaProlog meta ++ ",Prueba),"
                         ++ "demostrador_proposicional:imprimir_prueba(Prueba)"
-                ejecutarDemostrador objetivo
+                resultado <- ejecutarDemostrador objetivo
+                case resultado of
+                    Right pasos -> return (Right pasos)
+                    Left _ -> demostrarPorResolucion contexto premisas meta
 
 ejecutarDemostrador :: String -> IO (Either String [String])
 ejecutarDemostrador objetivo = do
     (codigo, salida, errores) <- readProcessWithExitCode
         "swipl"
-        ["-q", "-s", "prolog/demostrador_proposicional.pl", "-g", objetivo, "-t", "halt"]
+        [ "-q"
+        , "-s", "prolog/demostrador_proposicional.pl"
+        , "-s", "prolog/verificador_proposicional.pl"
+        , "-g", objetivo
+        , "-t", "halt"
+        ]
         ""
     case codigo of
         ExitFailure _ -> return (Left (if null errores then salida else errores))
         ExitSuccess -> case filter (not . null) (lines salida) of
             [] -> return (Left "No se encontro una demostracion con las reglas actuales.")
             pasos -> return (Right pasos)
+
+-- Respaldo completo para el fragmento finito: clausificacion y resolucion.
+demostrarPorResolucion :: Contexto -> [Formula] -> Formula -> IO (Either String [String])
+demostrarPorResolucion contexto premisas meta = do
+    let dominios = prologLista
+            [prologAtomo nombre ++ "-" ++ prologLista (map prologAtomo miembros)
+            | (nombre, miembros) <- categorias contexto]
+        premisasProlog = prologLista (map formulaProlog premisas)
+        metaProlog = formulaProlog meta
+        objetivo = "resolucion_finita:construir_certificado("
+            ++ dominios ++ "," ++ premisasProlog ++ "," ++ metaProlog ++ ",Certificado),"
+            ++ "resolucion_finita:verificar_certificado("
+            ++ dominios ++ "," ++ premisasProlog ++ "," ++ metaProlog ++ ",Certificado),"
+            ++ "resolucion_finita:imprimir_certificado(Certificado)"
+    (codigo, salida, errores) <- readProcessWithExitCode
+        "swipl"
+        ["-q", "-s", "prolog/resolucion_finita.pl", "-g", objetivo, "-t", "halt"]
+        ""
+    case codigo of
+        ExitFailure _ -> return (Left (if null errores then salida else errores))
+        ExitSuccess -> case filter (not . null) (lines salida) of
+            [] -> return (Left "No se encontro una demostracion refutacional para este caso.")
+            pasos -> return (Right ("Prueba completa por resolucion:" : pasos))
+
+modelosFormula :: Contexto -> [Formula] -> Formula -> IO (Either String [String])
+modelosFormula contexto premisas consulta = do
+    let errores = validarContexto contexto
+            ++ concatMap (validarFormula contexto) premisas
+            ++ validarFormula contexto consulta
+    if not (null errores)
+        then return (Left (unlines errores))
+        else do
+            let dominios = prologLista
+                    [prologAtomo nombre ++ "-" ++ prologLista (map prologAtomo miembros)
+                    | (nombre, miembros) <- categorias contexto]
+                premisasProlog = prologLista (map formulaProlog premisas)
+                consultaProlog = formulaProlog consulta
+                objetivo =
+                    "(logica_predicados:modelo(" ++ dominios ++ "," ++ premisasProlog
+                    ++ "," ++ consultaProlog ++ ",ModeloPositivo)"
+                    ++ " -> writeln('MODELO_POSITIVO'),"
+                    ++ "logica_predicados:imprimir_modelo(ModeloPositivo)"
+                    ++ " ; writeln('MODELO_POSITIVO: no existe')),"
+                    ++ "(logica_predicados:modelo(" ++ dominios ++ "," ++ premisasProlog
+                    ++ ",neg(" ++ consultaProlog ++ "),ModeloNegativo)"
+                    ++ " -> writeln('MODELO_NEGATIVO'),"
+                    ++ "logica_predicados:imprimir_modelo(ModeloNegativo)"
+                    ++ " ; writeln('MODELO_NEGATIVO: no existe'))"
+            (codigo, salida, erroresProceso) <- readProcessWithExitCode
+                "swipl"
+                ["-q", "-s", "prolog/logica_predicados.pl", "-g", objetivo, "-t", "halt"]
+                ""
+            case codigo of
+                ExitFailure _ -> return (Left (if null erroresProceso then salida else erroresProceso))
+                ExitSuccess -> return (Right (filter (not . null) (lines salida)))
+
+nucleoInconsistente :: Contexto -> [Formula] -> IO (Either String [(Int, Formula)])
+nucleoInconsistente contexto premisas = do
+    let dominios = prologLista
+            [prologAtomo nombre ++ "-" ++ prologLista (map prologAtomo miembros)
+            | (nombre, miembros) <- categorias contexto]
+        premisasProlog = prologLista (map formulaProlog premisas)
+        objetivo = "logica_predicados:nucleo_inconsistente("
+            ++ dominios ++ "," ++ premisasProlog ++ ",Indices,_),"
+            ++ "write_term(Indices,[quoted(true)]),nl"
+    (codigo, salida, errores) <- readProcessWithExitCode
+        "swipl"
+        ["-q", "-s", "prolog/logica_predicados.pl", "-g", objetivo, "-t", "halt"]
+        ""
+    case codigo of
+        ExitFailure _ -> return (Left (if null errores then salida else errores))
+        ExitSuccess -> case filter (not . null) (lines salida) of
+            [texto] -> case readMaybe texto of
+                Just indices -> return (Right
+                    [(indice, premisas !! (indice - 1)) | indice <- indices])
+                Nothing -> return (Left "El motor devolvio un nucleo de inconsistencia invalido.")
+            _ -> return (Left "No se encontro un conjunto de premisas contradictorias.")
 
 resolverObjetivo :: Contexto -> [Formula] -> Objetivo -> IO (Either String Respuesta)
 resolverObjetivo contexto premisas objetivo = do
@@ -232,3 +332,6 @@ sustituirVariable buscada individuo = sustituir []
             | nombre == buscada && nombre `notElem` ligadas -> Individuo individuo
             | otherwise -> termino
         Individuo _ -> termino
+
+instanciarVariableBusqueda :: String -> String -> Formula -> Formula
+instanciarVariableBusqueda = sustituirVariable

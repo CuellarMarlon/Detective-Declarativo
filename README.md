@@ -11,10 +11,11 @@ La aplicación se desarrollará con **Haskell y Prolog** y tendrá una interfaz 
 - [Definición del proyecto](docs/definicion-del-proyecto.md): objetivos, alcance, funcionamiento, ejemplos y decisiones tomadas.
 - [Plan de trabajo](docs/plan-de-trabajo.md): etapas de desarrollo y resultados esperados.
 - [Lenguaje de los casos](docs/lenguaje-de-casos.md): fórmulas, declaraciones, objetivos y ejemplos previstos.
+- [Cálculo de demostración](docs/calculo-de-demostracion.md): alcance lógico, reglas, certificados y criterio para garantizar pruebas.
 
 ## Estado actual
 
-El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores proposicional y de predicados finitos en Prolog, un puente Haskell-Prolog y una terminal para consultar ejemplos o crear casos manualmente. La terminal ya puede mostrar demostraciones de un conjunto inicial de reglas proposicionales y de predicados; falta ampliar y revisar la cobertura, además de guardar casos.
+El repositorio conserva el prototipo anterior sobre un caso fijo de desaparición. También contiene lectores y validadores de fórmulas y casos en Haskell, motores de modelos finitos, un demostrador completo por resolución con certificados verificados y una terminal para consultar ejemplos o crear casos manualmente. La búsqueda natural-deduction se mantiene como ruta rápida; el certificado completo de resolución cubre los casos que esa ruta no encuentra. Quedan pendientes la traducción de la clausificación a líneas de las reglas de la asignatura y guardar casos.
 
 ## Ejecutar el prototipo
 

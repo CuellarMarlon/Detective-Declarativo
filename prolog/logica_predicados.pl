@@ -1,4 +1,7 @@
-:- module(logica_predicados, [modelo/4, analizar/4]).
+:- module(logica_predicados,
+          [ modelo/4, analizar/4, imprimir_modelo/1
+          , modelo_premisas/4, nucleo_inconsistente/4
+          ]).
 
 % Dominios: [persona-[ana,bruno], objeto-[llave]].
 % Formulas: prop(N), pred(Nombre,Terminos), neg(F), conj(F,G), disy(F,G),
@@ -124,3 +127,36 @@ implicacion(verdadero, falso, Valor) :- !, Valor = falso.
 implicacion(_, _, verdadero) :- !.
 equivalencia(A, A, Valor) :- !, Valor = verdadero.
 equivalencia(_, _, falso).
+
+% Presenta una interpretacion completa que ha encontrado el motor.
+imprimir_modelo(Interpretacion) :-
+    forall(member(Atomo-Valor, Interpretacion),
+        (write("  "), write_term(Atomo, [quoted(true)]),
+         format(" = ~w~n", [Valor]))).
+
+% Devuelve un conjunto inconsistente de tamano minimo entre las premisas.
+nucleo_inconsistente(Dominios, Premisas, Indices, Nucleo) :-
+    length(Premisas, Cantidad),
+    between(1, Cantidad, Tamano),
+    combinacion_indices(Tamano, Cantidad, Indices),
+    maplist(premisa_por_indice(Premisas), Indices, Nucleo),
+    atomos_caso(Dominios, Nucleo, Atomos),
+    \+ modelo_premisas(Dominios, Nucleo, Atomos, _), !.
+
+premisa_por_indice(Premisas, Indice, Premisa) :- nth1(Indice, Premisas, Premisa).
+
+combinacion_indices(0, _, []) :- !.
+combinacion_indices(K, Maximo, [Indice|Resto]) :-
+    K > 0,
+    K1 is K - 1,
+    between(1, Maximo, Indice),
+    Siguiente is Indice + 1,
+    combinacion_indices_desde(K1, Maximo, Siguiente, Resto).
+
+combinacion_indices_desde(0, _, _, []) :- !.
+combinacion_indices_desde(K, Maximo, Inicio, [Indice|Resto]) :-
+    K > 0,
+    K1 is K - 1,
+    between(Inicio, Maximo, Indice),
+    Siguiente is Indice + 1,
+    combinacion_indices_desde(K1, Maximo, Siguiente, Resto).
