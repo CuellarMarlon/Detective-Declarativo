@@ -27,8 +27,8 @@ menu = do
     opcion <- leerOpcion "\n  Selección: "
     case opcion of
         Nothing -> despedida
-        Just "1" -> ejecutarCaso casoProposicional >> menu
-        Just "2" -> ejecutarCaso casoPredicados >> menu
+        Just "1" -> seleccionarCaso casoProposicional >> menu
+        Just "2" -> seleccionarCaso casoPredicados >> menu
         Just "3" -> menuProblemas >> menu
         Just "4" -> crearCaso >> menu
         Just "5" -> abrirCaso >> menu
@@ -63,11 +63,11 @@ menuProblemas = do
     opcion <- leerOpcion "\n  Selección: "
     case opcion of
         Nothing -> return ()
-        Just "1" -> ejecutarCaso casoGoodman
-        Just "2" -> ejecutarCaso casoHolmesWatson
-        Just "3" -> ejecutarCaso casoRedSospechosos
-        Just "4" -> ejecutarCaso casoOrdenCuantificadores
-        Just "5" -> ejecutarCaso casoCraigSiete
+        Just "1" -> seleccionarCaso casoGoodman
+        Just "2" -> seleccionarCaso casoHolmesWatson
+        Just "3" -> seleccionarCaso casoRedSospechosos
+        Just "4" -> seleccionarCaso casoOrdenCuantificadores
+        Just "5" -> seleccionarCaso casoCraigSiete
         Just "0" -> return ()
         Just _ -> do
             putStrLn "\n  Esa opción no existe."
@@ -125,7 +125,32 @@ abrirCaso = do
             resultado <- cargarCaso nombre
             case resultado of
                 Left mensaje -> putStrLn ("\n  " ++ mensaje) >> esperarContinuar
-                Right caso -> ejecutarCaso caso
+                Right caso -> seleccionarCaso caso
+
+seleccionarCaso :: Caso -> IO ()
+seleccionarCaso caso = do
+    limpiarPantalla
+    imprimirTitulo (tituloCaso caso) "Vista previa del caso"
+    let contexto = contextoCaso caso
+    putStrLn "\n  DECLARACIONES"
+    mostrarLista "Proposiciones" (proposiciones contexto)
+    mostrarLista "Individuos" (individuos contexto)
+    mostrarLista "Categorías" (map fst (categorias contexto))
+    mostrarLista "Predicados" (map mostrarPredicado (predicados contexto))
+    putStrLn "\n  PREMISAS"
+    if null (premisasCaso caso)
+        then putStrLn "  (No se introdujeron premisas.)"
+        else mapM_ mostrarPremisa (zip [1 :: Int ..] (premisasCaso caso))
+    putStrLn "\n  PREGUNTAS"
+    mapM_ (putStrLn . ("  • " ++) . mostrarObjetivoTexto) (objetivosCaso caso)
+    opcion <- leerOpcion "\n  [S] Resolver este caso  ·  [M] Volver: "
+    case opcion of
+        Just "s" -> ejecutarCaso caso
+        Just "S" -> ejecutarCaso caso
+        _ -> return ()
+
+mostrarPredicado :: (String, Int) -> String
+mostrarPredicado (nombre, aridad) = nombre ++ "/" ++ show aridad
 
 crearCaso :: IO ()
 crearCaso = do

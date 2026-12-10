@@ -13,7 +13,7 @@ class InterfazCasosTest(unittest.TestCase):
         raiz = Path(__file__).resolve().parent.parent
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
-            input="1\ns\ns\n0\n",
+            input="1\ns\ns\ns\n0\n",
             text=True,
             capture_output=True,
             cwd=raiz,
@@ -32,7 +32,7 @@ class InterfazCasosTest(unittest.TestCase):
         raiz = Path(__file__).resolve().parent.parent
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
-            input="2\ns\ns\n0\n",
+            input="2\ns\ns\ns\n0\n",
             text=True,
             capture_output=True,
             cwd=raiz,
@@ -109,7 +109,7 @@ class InterfazCasosTest(unittest.TestCase):
 
             abrir = subprocess.run(
                 ["runghc", "-ihaskell", "haskell/Main.hs"],
-                input="5\ncaso_prueba\ns\nM\n0\n",
+                input="5\ncaso_prueba\ns\ns\nM\n0\n",
                 text=True,
                 capture_output=True,
                 cwd=raiz,
@@ -124,7 +124,7 @@ class InterfazCasosTest(unittest.TestCase):
         raiz = Path(__file__).resolve().parent.parent
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
-            input="3\n2\ns\nM\n0\n",
+            input="3\n2\ns\ns\nM\n0\n",
             text=True,
             capture_output=True,
             cwd=raiz,
@@ -139,11 +139,11 @@ class InterfazCasosTest(unittest.TestCase):
     def test_biblioteca_completa_de_problemas(self):
         raiz = Path(__file__).resolve().parent.parent
         selecciones = [
-            "3", "1", "s", "s", "s", "M",
-            "3", "2", "s", "M",
-            "3", "3", "s", "M",
-            "3", "4", "s", "M",
-            "3", "5", "s", "M",
+            "3", "1", "s", "s", "s", "s", "M",
+            "3", "2", "s", "s", "M",
+            "3", "3", "s", "s", "M",
+            "3", "4", "s", "s", "M",
+            "3", "5", "s", "s", "M",
             "0",
         ]
         resultado = subprocess.run(
@@ -170,7 +170,7 @@ class InterfazCasosTest(unittest.TestCase):
         raiz = Path(__file__).resolve().parent.parent
         resultado = subprocess.run(
             ["runghc", "-ihaskell", "haskell/Main.hs"],
-            input="1\nn\nn\nM\n0\n",
+            input="1\ns\nn\nn\nM\n0\n",
             text=True,
             capture_output=True,
             cwd=raiz,
