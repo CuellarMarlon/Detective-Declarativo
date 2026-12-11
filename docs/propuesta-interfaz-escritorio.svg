@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1590" viewBox="0 0 1600 1590" role="img" aria-labelledby="titulo descripcion">
+  <title id="titulo">Propuesta de interfaz de escritorio para Detective Declarativo</title>
+  <desc id="descripcion">Tres pantallas conceptuales: biblioteca de casos, editor de un caso y resultados con explicación.</desc>
+  <defs>
+    <filter id="sombra" x="-10%" y="-20%" width="120%" height="145%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#1e3546" flood-opacity=".13"/></filter>
+    <style>
+      .sans{font-family:Inter,'Segoe UI',Arial,sans-serif}.mono{font-family:'DejaVu Sans Mono',monospace}.ink{fill:#142d3b}.muted{fill:#687d87}.teal{fill:#126c70}.white{fill:#fff}.small{font-size:13px}.body{font-size:15px}.label{font-size:12px;font-weight:700;letter-spacing:1.1px}.heading{font-size:25px;font-weight:700}.subhead{font-size:16px;font-weight:700}.code{font-size:13px}.line{stroke:#dfe9e7;stroke-width:1}.card{fill:#fff;stroke:#e2ece9;stroke-width:1}.window{fill:#f8fbfa;stroke:#dce8e5;stroke-width:1}.nav{fill:#112e36}.green{fill:#137854}.amber{fill:#9b6716}
+    </style>
+  </defs>
+  <rect width="1600" height="1590" fill="#eef4f2"/>
+  <text x="800" y="57" text-anchor="middle" class="sans ink" font-size="30" font-weight="700">Detective Declarativo</text>
+  <text x="800" y="84" text-anchor="middle" class="sans muted body">Propuesta visual · aplicación de escritorio</text>
+
+  <!-- Biblioteca -->
+  <text x="100" y="127" class="sans teal label">01  BIBLIOTECA DE CASOS</text>
+  <g transform="translate(100 145)" filter="url(#sombra)">
+    <rect width="1400" height="395" rx="14" class="window"/>
+    <path d="M14 0H206V395H14Q0 395 0 381V14Q0 0 14 0Z" class="nav"/>
+    <circle cx="35" cy="35" r="13" fill="#60d5be"/><text x="35" y="40" text-anchor="middle" class="sans nav" font-size="14" font-weight="700">D</text>
+    <text x="57" y="32" class="sans white" font-size="14" font-weight="700">DETECTIVE</text><text x="57" y="49" class="sans" fill="#9eb8b8" font-size="11">DECLARATIVO</text>
+    <rect x="13" y="81" width="180" height="40" rx="7" fill="#24545b"/><text x="30" y="106" class="sans white body">▦  Biblioteca</text>
+    <text x="30" y="152" class="sans" fill="#b8cbcb" font-size="14">＋  Crear caso</text><text x="30" y="191" class="sans" fill="#b8cbcb" font-size="14">▣  Mis casos</text>
+    <text x="30" y="354" class="sans" fill="#789799" font-size="12">?  Guía de lógica</text>
+    <text x="240" y="41" class="sans muted small">TU ESPACIO  /  BIBLIOTECA</text>
+    <text x="240" y="77" class="sans ink heading">Elige tu próximo caso</text>
+    <text x="240" y="101" class="sans muted body">Investiga problemas preparados o crea uno propio.</text>
+    <rect x="1120" y="48" width="228" height="43" rx="8" fill="#176d6d"/><text x="1234" y="75" text-anchor="middle" class="sans white body" font-weight="700">＋ Crear un caso</text>
+    <rect x="240" y="126" width="475" height="39" rx="7" fill="#fff" stroke="#dbe8e5"/><text x="256" y="151" class="sans muted small">⌕   Buscar por nombre o tema...</text>
+    <text x="240" y="192" class="sans ink subhead">Casos para investigar</text><text x="1295" y="192" text-anchor="end" class="sans muted small">5 casos</text>
+    <rect x="240" y="208" width="325" height="142" rx="10" class="card"/><rect x="256" y="224" width="108" height="23" rx="11" fill="#e8f5f0"/><text x="310" y="240" text-anchor="middle" class="sans green" font-size="11" font-weight="700">PROPOSICIONAL</text>
+    <text x="256" y="276" class="sans ink subhead">Nobles y cazadores</text><text x="256" y="298" class="sans muted small">¿Quién dice la verdad en la isla?</text><text x="256" y="330" class="sans teal small" font-weight="700">Abrir expediente  →</text>
+    <rect x="582" y="208" width="325" height="142" rx="10" class="card"/><rect x="598" y="224" width="94" height="23" rx="11" fill="#e8f1fb"/><text x="645" y="240" text-anchor="middle" class="sans" fill="#3d6f9c" font-size="11" font-weight="700">PREDICADOS</text>
+    <text x="598" y="276" class="sans ink subhead">Holmes y Watson</text><text x="598" y="298" class="sans muted small">Un canguro y una pista inesperada.</text><text x="598" y="330" class="sans teal small" font-weight="700">Abrir expediente  →</text>
+    <rect x="924" y="208" width="424" height="142" rx="10" class="card"/><rect x="940" y="224" width="108" height="23" rx="11" fill="#e8f5f0"/><text x="994" y="240" text-anchor="middle" class="sans green" font-size="11" font-weight="700">PROPOSICIONAL</text>
+    <text x="940" y="276" class="sans ink subhead">Los siete sospechosos de Craig</text><text x="940" y="298" class="sans muted small">Tres premisas y una conclusión por demostrar.</text><text x="940" y="330" class="sans teal small" font-weight="700">Abrir expediente  →</text>
+  </g>
+
+  <!-- Editor -->
+  <text x="100" y="580" class="sans teal label">02  EDITOR DE CASOS</text>
+  <g transform="translate(100 598)" filter="url(#sombra)">
+    <rect width="1400" height="395" rx="14" class="window"/>
+    <rect x="0" y="0" width="1400" height="55" rx="14" fill="#fff"/><text x="25" y="34" class="sans teal body" font-weight="700">‹  Biblioteca</text><text x="700" y="34" text-anchor="middle" class="sans ink subhead">Nuevo expediente</text>
+    <rect x="1215" y="10" width="158" height="35" rx="7" fill="#176d6d"/><text x="1294" y="33" text-anchor="middle" class="sans white small" font-weight="700">Guardar caso</text>
+    <line x1="0" y1="55" x2="1400" y2="55" class="line"/>
+    <rect x="24" y="77" width="262" height="286" rx="10" fill="#fff" stroke="#e2ece9"/>
+    <text x="44" y="108" class="sans ink subhead">Estructura del caso</text>
+    <circle cx="53" cy="145" r="12" fill="#176d6d"/><text x="53" y="150" text-anchor="middle" class="sans white small">1</text><text x="76" y="150" class="sans ink body">Datos del caso</text>
+    <circle cx="53" cy="187" r="12" fill="#dcefed"/><text x="53" y="192" text-anchor="middle" class="sans teal small">2</text><text x="76" y="192" class="sans ink body">Declaraciones</text>
+    <circle cx="53" cy="229" r="12" fill="#dcefed"/><text x="53" y="234" text-anchor="middle" class="sans teal small">3</text><text x="76" y="234" class="sans ink body">Premisas</text>
+    <circle cx="53" cy="271" r="12" fill="#dcefed"/><text x="53" y="276" text-anchor="middle" class="sans teal small">4</text><text x="76" y="276" class="sans ink body">Preguntas</text>
+    <text x="318" y="104" class="sans ink heading">Premisas</text><text x="318" y="128" class="sans muted body">Añade las afirmaciones que se conocen en este caso.</text>
+    <rect x="318" y="147" width="710" height="55" rx="7" class="card"/><circle cx="341" cy="174" r="12" fill="#e8f5f0"/><text x="341" y="178" text-anchor="middle" class="sans green small">1</text><text x="365" y="179" class="mono ink code">B implica A</text><text x="996" y="179" class="sans muted body">⋮</text>
+    <rect x="318" y="213" width="710" height="55" rx="7" class="card"/><circle cx="341" cy="240" r="12" fill="#e8f5f0"/><text x="341" y="244" text-anchor="middle" class="sans green small">2</text><text x="365" y="245" class="mono ink code">no A</text><text x="996" y="245" class="sans muted body">⋮</text>
+    <rect x="318" y="280" width="710" height="45" rx="7" fill="#f8fbfa" stroke="#a7cdc5" stroke-dasharray="5 4"/><text x="673" y="308" text-anchor="middle" class="sans teal body" font-weight="700">＋ Añadir premisa</text>
+    <rect x="1051" y="77" width="322" height="248" rx="10" fill="#eef7f5"/><text x="1071" y="108" class="sans teal subhead">Ayuda de sintaxis</text><text x="1071" y="139" class="sans muted small">Usa palabras para construir fórmulas.</text><text x="1071" y="171" class="mono ink code">no A</text><text x="1071" y="198" class="mono ink code">A y B</text><text x="1071" y="225" class="mono ink code">A implica B</text><text x="1071" y="252" class="mono ink code">para todo x en persona: ...</text><text x="1071" y="295" class="sans teal small">Ver la guía completa  ↗</text>
+    <text x="318" y="364" class="sans muted small">← Declaraciones</text><rect x="877" y="337" width="151" height="37" rx="7" fill="#176d6d"/><text x="952" y="361" text-anchor="middle" class="sans white small" font-weight="700">Preguntas  →</text>
+  </g>
+
+  <!-- Resultados -->
+  <text x="100" y="1035" class="sans teal label">03  RESULTADOS Y EXPLICACIÓN</text>
+  <g transform="translate(100 1053)" filter="url(#sombra)">
+    <rect width="1400" height="420" rx="14" class="window"/>
+    <rect x="0" y="0" width="1400" height="55" rx="14" fill="#fff"/><text x="25" y="34" class="sans teal body" font-weight="700">‹  Biblioteca</text><text x="700" y="34" text-anchor="middle" class="sans ink subhead">Holmes y Watson</text><text x="1280" y="34" class="sans muted small">Guardar caso</text>
+    <line x1="0" y1="55" x2="1400" y2="55" class="line"/>
+    <rect x="24" y="76" width="390" height="315" rx="10" class="card"/><text x="44" y="108" class="sans ink subhead">Preguntas</text><text x="44" y="131" class="sans muted small">Selecciona un resultado para explorarlo.</text>
+    <rect x="38" y="151" width="362" height="91" rx="8" fill="#e8f5f0" stroke="#a3d5c1"/><text x="55" y="178" class="sans ink body" font-weight="700">¿Holmes visitó el zoológico?</text><text x="55" y="207" class="sans green small" font-weight="700">●  SE DEDUCE</text>
+    <text x="44" y="281" class="sans muted small">1 pregunta analizada</text>
+    <rect x="437" y="76" width="936" height="315" rx="10" class="card"/><text x="461" y="108" class="sans ink subhead">¿Holmes visitó el zoológico?</text><rect x="1178" y="86" width="168" height="29" rx="14" fill="#e8f5f0"/><text x="1262" y="106" text-anchor="middle" class="sans green small" font-weight="700">✓  Se deduce</text>
+    <text x="461" y="141" class="sans muted body">La conclusión es verdadera en todos los modelos compatibles con las premisas.</text>
+    <text x="461" y="177" class="sans teal body" font-weight="700">Demostración</text><text x="610" y="177" class="sans muted body">Premisas utilizadas</text><text x="790" y="177" class="sans muted body">Detalles del análisis</text><line x1="461" y1="190" x2="1348" y2="190" class="line"/><line x1="461" y1="190" x2="565" y2="190" stroke="#17867d" stroke-width="3"/>
+    <circle cx="478" cy="225" r="12" fill="#edf5f3"/><text x="478" y="230" text-anchor="middle" class="sans teal small">1</text><text x="505" y="230" class="mono ink code">no visitoAustralia(holmes)</text><text x="1137" y="230" class="sans muted small">Premisa 1</text>
+    <circle cx="478" cy="262" r="12" fill="#edf5f3"/><text x="478" y="267" text-anchor="middle" class="sans teal small">2</text><text x="505" y="267" class="mono ink code">vioCanguro(holmes)</text><text x="1137" y="267" class="sans muted small">Premisa 5</text>
+    <circle cx="478" cy="299" r="12" fill="#edf5f3"/><text x="478" y="304" text-anchor="middle" class="sans teal small">3</text><text x="505" y="304" class="mono ink code">visitoAustralia(holmes) o visitoZoo(holmes)</text><text x="1137" y="304" class="sans muted small">Regla · 2</text>
+    <rect x="461" y="322" width="887" height="45" rx="7" fill="#e8f5f0"/><text x="478" y="350" class="sans green small" font-weight="700">4</text><text x="505" y="350" class="mono ink code">visitoZoo(holmes)</text><text x="1137" y="350" class="sans green small">Conclusión</text>
+  </g>
+  <text x="800" y="1530" text-anchor="middle" class="sans muted small">Diseño conceptual: los controles y textos pueden ajustarse durante la implementación.</text>
+</svg>

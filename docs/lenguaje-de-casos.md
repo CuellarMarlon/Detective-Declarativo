@@ -6,7 +6,7 @@ Este documento define el lenguaje que usaremos como punto de partida para introd
 
 Un caso contiene un título, un enunciado opcional, declaraciones, premisas y uno o varios objetivos. Las declaraciones explican qué símbolos e individuos se usan; las premisas expresan lo que se sabe; los objetivos indican qué se desea averiguar.
 
-El usuario introducirá estas partes desde la terminal. Los ejemplos de este documento las agrupan para facilitar la lectura. Los casos se guardan como JSON con una versión del formato y fórmulas representadas como estructuras, no como código ejecutable.
+El usuario introducirá estas partes desde el editor de escritorio. Los ejemplos de este documento las agrupan para facilitar la lectura. Los casos se guardan como JSON con una versión del formato y fórmulas representadas como estructuras, no como código ejecutable.
 
 ## Nombres y declaraciones
 
@@ -145,4 +145,4 @@ Una variable dentro de los argumentos se escribe `var(x)`. Los dominios se pasan
 
 Esta representación es la interfaz interna inicial del motor; todavía no es el formato de archivo ni el puente entre Haskell y Prolog. La evaluación por modelos permite comprobar consecuencia e indeterminación, pero no reemplaza la demostración formal que el proyecto debe generar.
 
-El puente actual está en `haskell/PrologBridge.hs`. Convierte las fórmulas de Haskell a estos términos, llama a SWI-Prolog y transforma los estados devueltos en resultados de Haskell. Para búsquedas sustituye la variable buscada por cada individuo del conjunto indicado y analiza cada instancia por separado. Esta conexión ya tiene pruebas de integración, aunque aún no está incorporada a la interfaz de terminal y no genera pruebas formales paso a paso.
+El puente está en `haskell/PrologBridge.hs`. Convierte las fórmulas de Haskell a estos términos, llama a SWI-Prolog y transforma los estados devueltos en resultados de Haskell. Para búsquedas sustituye la variable buscada por cada individuo del conjunto indicado y analiza cada instancia por separado. La aplicación de escritorio accede al motor mediante el servicio JSON de `haskell/Servicio.hs` y puede mostrar sus justificaciones.

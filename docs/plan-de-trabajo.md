@@ -73,7 +73,7 @@ La revisión de las reglas y el diseño de las explicaciones comenzarán desde l
 
 Ya existe una búsqueda inicial de pruebas por reglas de inferencia. Para garantizar cobertura dentro del fragmento finito, se añadió clausificación, resolución y un verificador de certificados. La clausificación se comprueba contra todas las asignaciones finitas y cada paso de resolución cita sus cláusulas de origen; falta validar el procedimiento con más ejercicios.
 
-## 7. Completar la aplicación de terminal
+## 7. Completar la aplicación de escritorio
 
 **Objetivo:** unir las piezas en una aplicación cómoda de usar.
 
@@ -84,7 +84,7 @@ Ya existe una búsqueda inicial de pruebas por reglas de inferencia. Para garant
 - Permitir pedir la justificación o los modelos desde la pantalla de resultados.
 - Detener consultas que superen el límite de ejecución y avisar al usuario.
 
-**Resultado esperado:** se puede recorrer, guardar y volver a abrir un caso desde la terminal, consultar sus respuestas y pedir sus justificaciones.
+**Resultado esperado:** se puede navegar por los casos en la ventana, ver una vista previa, guardar y volver a abrir casos, consultar respuestas y pedir sus justificaciones.
 
 ## 8. Preparar ejemplos y comprobar el conjunto
 

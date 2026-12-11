@@ -4,11 +4,14 @@
 *.dyn_hi
 *.dyn_o
 dist-newstyle/
+.build/
+.venv/
 .stack-work/
 
 # Caché de Python
 __pycache__/
 *.py[cod]
+*.deb
 
 # Archivos temporales de editores y sistema
 *~

@@ -4,6 +4,9 @@ module CasoJSON
     , listarCasos
     , codificarCaso
     , decodificarCaso
+    , JSON(..)
+    , leerJSON
+    , jsonTexto
     ) where
 
 import Caso

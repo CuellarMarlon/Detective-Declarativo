@@ -2,7 +2,7 @@
 
 ## 1. La idea
 
-Detective Declarativo será una aplicación de terminal para resolver problemas de lógica matemática como los acertijos del inspector Craig. En estos problemas se parte de unas afirmaciones y se intenta averiguar qué se puede concluir a partir de ellas.
+Detective Declarativo será una aplicación de escritorio para resolver problemas de lógica matemática como los acertijos del inspector Craig. En estos problemas se parte de unas afirmaciones y se intenta averiguar qué se puede concluir a partir de ellas.
 
 Por ejemplo, un caso puede hablar de varios sospechosos, dar condiciones sobre su culpabilidad y preguntar quiénes pueden ser culpables. Otro puede presentar declaraciones de caballeros y truhanes y pedir que se demuestre una conclusión.
 
@@ -27,7 +27,7 @@ Desarrollar un sistema de razonamiento lógico con Haskell y Prolog que permita 
 
 ## 3. Cómo se usará
 
-La aplicación tendrá una interfaz de terminal cuidada, con menús claros y resultados fáciles de leer. El recorrido previsto es el siguiente:
+La aplicación tendrá una interfaz de escritorio con una biblioteca de casos, editor y resultados fáciles de leer. El recorrido previsto es el siguiente:
 
 1. El usuario crea un caso nuevo o abre uno guardado.
 2. Declara los símbolos y, cuando hagan falta, los individuos, categorías y relaciones del problema. Puede guardar también el enunciado original como referencia.
@@ -128,7 +128,8 @@ En cambio, si solo se conoce `B implica A`, no se puede asegurar `no B`. Un cont
 
 ## 9. Organización técnica
 
-- **Haskell** gestionará la interfaz de terminal, la lectura y validación de la entrada, los archivos de casos y la presentación de los resultados.
+- **PySide6** gestionará la ventana, el editor y la presentación de los resultados.
+- **Haskell** gestionará la lectura y validación de la entrada, los archivos de casos y las solicitudes de la interfaz.
 - **Prolog** será el motor de razonamiento: trabajará con la representación de las fórmulas, las reglas generales, las demostraciones y las interpretaciones necesarias para responder.
 - **Integración:** Haskell enviará los casos y preguntas a Prolog y recibirá los resultados de una forma que permita mostrar sus explicaciones.
 
@@ -144,7 +145,7 @@ Los casos de prueba deberán cubrir conclusiones demostrables, preguntas indeter
 
 La primera versión estará lista cuando permita:
 
-1. Crear, guardar y abrir casos nuevos desde la terminal, sin programar reglas para cada caso.
+1. Crear, guardar y abrir casos nuevos desde la aplicación, sin programar reglas para cada caso.
 2. Introducir fórmulas proposicionales y de predicados, con individuos, categorías, relaciones y cuantificadores sobre dominios finitos.
 3. Detectar errores de entrada y señalar un conjunto de premisas contradictorias.
 4. Resolver varios objetivos de un mismo caso: demostraciones, búsqueda de individuos y preguntas de posibilidad.
@@ -154,4 +155,4 @@ La primera versión estará lista cuando permita:
 
 ## 12. Estado del proyecto
 
-El código conserva un prototipo anterior sobre una desaparición. Además, cuenta con lectura y validación de casos en Haskell, motores de modelos proposicionales y de predicados finitos en Prolog, y un puente probado entre ambos lenguajes. Para una conclusión deducible, la terminal intenta primero una prueba por reglas de inferencia y, si no la encuentra, usa refutación completa por resolución con un certificado verificado. También muestra modelos para objetivos indeterminados, busca un conjunto mínimo de premisas contradictorias, permite consultar justificaciones, guardar y abrir casos JSON, y ofrece una biblioteca de problemas de ejemplo. Las consultas al motor tienen un límite de ejecución de 30 segundos.
+El código cuenta con lectura y validación de casos en Haskell, motores de modelos proposicionales y de predicados finitos en Prolog y una interfaz de escritorio PySide6 conectada mediante un servicio JSON. Para una conclusión deducible, el motor intenta primero una prueba por reglas de inferencia y, si no la encuentra, usa resolución con un certificado verificado. También puede presentar modelos para objetivos indeterminados y señalar premisas contradictorias. Las consultas al motor tienen un límite de ejecución de 30 segundos.
