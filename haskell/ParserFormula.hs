@@ -27,13 +27,17 @@ nombre = do
 
 -- Lee una palabra reservada completa.
 palabra :: String -> ReadP String 
-palabra texto = do 
+palabra texto = do
     resultado <- string texto
     siguiente <- look
 
     case siguiente of
         caracter : _ | esParteNombre caracter -> pfail
         _ -> return resultado
+
+-- En una posición de variable o término, "y" no es un conector.
+nombreVariable :: ReadP String
+nombreVariable = nombre +++ palabra "y"
 
 -- Lee algo y despues descarta los espacios que lo siguen.
 conEspacios :: ReadP a -> ReadP a
@@ -83,7 +87,7 @@ universal :: ReadP Formula
 universal = do
     operador "para"
     operador "todo"
-    variable <- conEspacios nombre
+    variable <- conEspacios nombreVariable
     operador "en"
     categoria <- conEspacios nombre
     conEspacios (char ':')
@@ -96,7 +100,7 @@ universal = do
 existencial :: ReadP Formula
 existencial = do
     operador "existe"
-    variable <- conEspacios nombre
+    variable <- conEspacios nombreVariable
     operador "en"
     categoria <- conEspacios nombre
     conEspacios (char ':')
@@ -125,7 +129,7 @@ entreParentesis = do
 -- Lee un individuo que aparece como argumento de un predicado.
 termino :: ReadP Termino
 termino = do
-    identificador <- conEspacios nombre
+    identificador <- conEspacios nombreVariable
     return (Individuo identificador)
 
 -- Lee expresiones como culpable(ana) o ayudo(ana, bruno).
@@ -218,7 +222,7 @@ leerBusqueda entrada =
   where
     cabeceraBusqueda = do
         conEspacios (palabra "buscar" +++ palabra "Buscar")
-        variable <- conEspacios nombre
+        variable <- conEspacios nombreVariable
         operador "en"
         categoria <- conEspacios nombre
         conEspacios (char ':')

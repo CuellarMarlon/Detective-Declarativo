@@ -1,5 +1,6 @@
 module CasoJSON
     ( guardarCaso
+    , actualizarCaso
     , cargarCaso
     , listarCasos
     , codificarCaso
@@ -11,15 +12,16 @@ module CasoJSON
 
 import Caso
 import Contexto
-import Control.Exception (IOException, evaluate, try)
+import Control.Exception (IOException, bracketOnError, evaluate, try)
 import Data.Char (chr, digitToInt, isAlphaNum, isControl, isDigit, ord)
 import Data.List (intercalate)
 import Formula
 import Objetivo
-import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist, listDirectory)
+import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist, listDirectory, removeFile, renameFile)
 import System.Environment (lookupEnv)
 import System.FilePath ((</>), dropExtension, takeExtension)
 import Numeric (showHex)
+import System.IO (hClose, hPutStr, openTempFile)
 import Text.ParserCombinators.ReadP
 import Text.Read (readMaybe)
 
@@ -78,6 +80,42 @@ guardarCaso nombre caso = case validarNombre nombre of
                 Left problema -> Left (mostrarError "No se pudo guardar el caso" problema)
                 Right Nothing -> Left "Ya existe un caso con ese nombre; elige otro."
                 Right (Just ruta) -> Right ruta
+
+-- Sustituye únicamente un expediente existente y validado, mediante un
+-- archivo temporal en el mismo directorio para evitar escrituras parciales.
+actualizarCaso :: String -> Caso -> IO (Either String FilePath)
+actualizarCaso nombre caso = case validarNombre nombre of
+    Left errorNombre -> return (Left errorNombre)
+    Right nombreSeguro -> case validarCaso caso of
+        errores@(_ : _) -> return (Left (unlines errores))
+        [] -> do
+            directorio <- directorioCasos
+            resultado <- try $ do
+                let ruta = directorio </> (nombreSeguro ++ ".json")
+                existe <- doesFileExist ruta
+                if not existe
+                    then return Nothing
+                    else do
+                        bracketOnError (openTempFile directorio ".caso-temporal")
+                            (\(temporal, manejador) -> do
+                                hClose manejador `catchIO` return ()
+                                removeFile temporal `catchIO` return ())
+                            (\(temporal, manejador) -> do
+                                hPutStr manejador (codificarCaso caso)
+                                hClose manejador
+                                renameFile temporal ruta)
+                        return (Just ruta)
+            return $ case (resultado :: Either IOException (Maybe FilePath)) of
+                Left problema -> Left (mostrarError "No se pudo actualizar el caso" problema)
+                Right Nothing -> Left "El caso que intentas actualizar ya no existe."
+                Right (Just ruta) -> Right ruta
+
+catchIO :: IO () -> IO () -> IO ()
+catchIO operacion alternativa = do
+    resultado <- try operacion :: IO (Either IOException ())
+    case resultado of
+        Left _ -> alternativa
+        Right valor -> return valor
 
 cargarCaso :: String -> IO (Either String Caso)
 cargarCaso nombre = case validarNombre nombre of

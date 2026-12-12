@@ -16,7 +16,7 @@ test: .build/servicio
 	swipl -q -s tests/logica_predicados_tests.pl -g run_tests -t halt
 	swipl -q -s tests/demostrador_proposicional_tests.pl -g run_tests -t halt
 	swipl -q -s tests/resolucion_finita_tests.pl -g run_tests -t halt
-	python3 tests/test_servicio.py
+	$(PYTHON) tests/test_servicio.py
 	QT_QPA_PLATFORM=offscreen $(PYTHON) tests/test_app_grafica.py
 	runghc -ihaskell tests/ParserFormulaTest.hs
 	runghc -ihaskell tests/ValidarContextoTest.hs

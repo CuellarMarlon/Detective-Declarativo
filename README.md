@@ -8,10 +8,8 @@ La aplicación utiliza **PySide6** para la ventana de escritorio, **Haskell** pa
 
 ## Documentación
 
-- [Definición del proyecto](docs/definicion-del-proyecto.md): objetivos, alcance, funcionamiento, ejemplos y decisiones tomadas.
-- [Plan de trabajo](docs/plan-de-trabajo.md): etapas de desarrollo y resultados esperados.
-- [Lenguaje de los casos](docs/lenguaje-de-casos.md): fórmulas, declaraciones, objetivos y ejemplos previstos.
-- [Cálculo de demostración](docs/calculo-de-demostracion.md): alcance lógico, reglas, certificados y criterio para garantizar pruebas.
+- [Casos](docs/casos.md): expedientes y problemas preparados para probar la aplicación.
+- [Lenguaje de los casos](docs/lenguaje-de-casos.md): sintaxis, declaraciones, objetivos y detalles técnicos de implementación.
 
 ## Estado actual
 
@@ -39,7 +37,7 @@ Después ejecuta:
 make run
 ```
 
-Selecciona un expediente en la biblioteca o crea uno desde el editor. Las premisas y preguntas se escriben una por línea. En resultados puedes elegir cada pregunta y solicitar su explicación; los casos propios se pueden guardar y abrir desde **Mis casos**. La búsqueda rápida tiene un límite de 3 segundos y cada análisis completo por modelos o resolución, uno de 30 segundos.
+Selecciona un expediente en la biblioteca o crea uno desde el editor. La biblioteca reúne ejemplos y casos guardados, con filtros para cada grupo. Puedes editar cualquier caso: los cambios de un expediente guardado actualizan su archivo; un ejemplo editado se conserva como copia propia cuando lo guardas. Las declaraciones, premisas y preguntas se escriben una por línea. En resultados puedes elegir cada pregunta y solicitar su explicación. La búsqueda rápida tiene un límite de 3 segundos y cada análisis completo por modelos o resolución, uno de 30 segundos.
 
 Para ejecutar las pruebas de los motores y del servicio que utiliza la ventana:
 

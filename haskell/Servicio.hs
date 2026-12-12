@@ -26,6 +26,22 @@ despachar :: JSON -> IO JSON
 despachar solicitud = case obtenerTexto "accion" solicitud of
     Left errorSolicitud -> return (fallo errorSolicitud)
     Right "ejemplos" -> return $ exito (Arreglo (map (ejemploJSON . snd) ejemplos))
+    Right "catalogo" -> do
+        nombres <- listarCasos
+        case nombres of
+            Left err -> return (fallo err)
+            Right lista -> do
+                cargados <- mapM (\nombre -> do
+                    resultado <- cargarCaso nombre
+                    return (nombre, resultado)) (sort lista)
+                let propios = [Objeto [("titulo", Cadena (tituloCaso caso)),
+                                       ("nombre", Cadena nombre), ("origen", Cadena "guardado"),
+                                       ("caso", casoJSON caso)] | (nombre, Right caso) <- cargados]
+                    errores = [Cadena (nombre ++ ": " ++ err) | (nombre, Left err) <- cargados]
+                    preparados = [Objeto [("titulo", Cadena (tituloCaso caso)),
+                                          ("origen", Cadena "ejemplo"), ("caso", casoJSON caso)]
+                                 | (_, caso) <- ejemplos]
+                return (exito (Objeto [("casos", Arreglo (preparados ++ propios)), ("errores", Arreglo errores)]))
     Right "listar" -> fmap (either fallo (exito . Arreglo . map Cadena . sort)) listarCasos
     Right "abrir" -> conNombre solicitud $ \nombre -> do
         resultado <- cargarCaso nombre
@@ -36,6 +52,12 @@ despachar solicitud = case obtenerTexto "accion" solicitud of
     Right "guardar" -> case (obtenerTexto "nombre" solicitud, obtenerCaso solicitud) of
         (Right nombre, Right caso) -> do
             resultado <- guardarCaso nombre caso
+            return (either fallo (exito . Cadena) resultado)
+        (Left err, _) -> return (fallo err)
+        (_, Left err) -> return (fallo err)
+    Right "actualizar" -> case (obtenerTexto "nombre" solicitud, obtenerCaso solicitud) of
+        (Right nombre, Right caso) -> do
+            resultado <- actualizarCaso nombre caso
             return (either fallo (exito . Cadena) resultado)
         (Left err, _) -> return (fallo err)
         (_, Left err) -> return (fallo err)

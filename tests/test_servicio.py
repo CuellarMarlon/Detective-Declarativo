@@ -42,6 +42,20 @@ class ServicioTest(unittest.TestCase):
         self.assertEqual(self.solicitar({"accion": "listar"})["dato"], ["llave"])
         self.assertEqual(self.solicitar({"accion": "abrir", "nombre": "llave"})["dato"], caso)
 
+        editado = dict(caso)
+        editado["titulo"] = "La llave perdida"
+        self.assertEqual(self.solicitar({"accion": "actualizar", "caso": editado, "nombre": "llave"})["ok"], 1)
+        self.assertEqual(self.solicitar({"accion": "abrir", "nombre": "llave"})["dato"]["titulo"], "La llave perdida")
+        self.assertEqual(self.solicitar({"accion": "actualizar", "caso": editado, "nombre": "no_existe"})["ok"], 0)
+        invalido = dict(editado)
+        invalido["objetivos"] = []
+        self.assertEqual(self.solicitar({"accion": "actualizar", "caso": invalido, "nombre": "llave"})["ok"], 0)
+        self.assertEqual(self.solicitar({"accion": "abrir", "nombre": "llave"})["dato"], editado)
+        catalogo = self.solicitar({"accion": "catalogo"})["dato"]
+        self.assertEqual(len(catalogo["casos"]), 8)
+        self.assertEqual(catalogo["casos"][-1]["nombre"], "llave")
+        self.assertEqual(catalogo["casos"][-1]["titulo"], "La llave perdida")
+
     def test_errores_y_ejemplos(self):
         self.assertEqual(len(self.solicitar({"accion": "ejemplos"})["dato"]), 7)
         self.assertEqual(self.solicitar({"accion": "inexistente"})["ok"], 0)

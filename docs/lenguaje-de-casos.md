@@ -1,6 +1,6 @@
 # Lenguaje de los casos
 
-Este documento define el lenguaje que usaremos como punto de partida para introducir problemas. Todavía está por implementar: los ejemplos muestran cómo deberá funcionar, no comandos que ya se puedan ejecutar.
+Este documento define el lenguaje que se introduce desde el editor de escritorio. Cada caso se valida en Haskell, se analiza sobre dominios finitos y se comunica al motor Prolog mediante el servicio JSON.
 
 ## Un caso por partes
 
@@ -10,12 +10,12 @@ El usuario introducirá estas partes desde el editor de escritorio. Los ejemplos
 
 ## Nombres y declaraciones
 
-- Los nombres comienzan con una letra y pueden contener letras, números y guiones bajos. Se distinguen mayúsculas y minúsculas.
+- Los nombres comienzan con una letra y pueden contener letras, números y guiones bajos. Se distinguen mayúsculas y minúsculas. En la interfaz se recomienda escribir nombres en minúsculas para individuos y predicados.
 - Las palabras reservadas son `no`, `y`, `o`, `implica`, `si_y_solo_si`, `para`, `todo`, `existe`, `en`, `buscar`, `demostrar` y `posibilidad`, además de estas tres últimas con mayúscula inicial; no se usan como nombres.
 - Una **proposición**, como `A`, representa una afirmación completa. Su significado puede escribirse como descripción: «A es culpable».
 - Un **individuo**, como `ana`, representa una persona, objeto u otro elemento del caso. Cada nombre declarado representa un individuo diferente.
-- Una **categoría**, como `persona`, reúne individuos declarados. Una misma persona u objeto puede pertenecer a varias categorías.
-- Un **predicado** tiene un nombre y un número fijo de argumentos. Por ejemplo, `culpable` recibe uno y `ayudo` recibe dos. Los argumentos siempre representan individuos.
+- Una **categoría**, como `persona`, reúne individuos declarados. Una misma persona u objeto puede pertenecer a varias categorías. En el editor se escribe `persona=ana,bruno`.
+- Un **predicado** tiene un nombre y un número fijo de argumentos. Por ejemplo, `culpable` recibe uno y `ayudo` recibe dos. Los argumentos siempre representan individuos. En el editor se declara como `culpable/1` o `ayudo/2`.
 - Una **variable**, como `x`, representa un individuo. Debe estar dentro del alcance de un cuantificador o ser la variable indicada en un objetivo de búsqueda.
 
 Para evitar confusiones, no se permite declarar el mismo nombre como proposición, individuo, categoría o predicado en un mismo caso. Los argumentos de un predicado se escriben en el orden indicado al declararlo.
@@ -125,7 +125,7 @@ Prolog recibirá una representación estructurada equivalente, no texto arbitrar
 
 Los resultados también deberán conservar su tipo: conclusión demostrada, negación demostrada, indeterminación, posibilidad o imposibilidad, contradicción y error. Las demostraciones y los contraejemplos se asociarán al objetivo que justifican.
 
-### Representación actual en Prolog
+### Representación interna actual
 
 Como primer contrato para el motor, las fórmulas de predicados se representan así:
 
@@ -143,6 +143,30 @@ exists(x, persona, F)
 
 Una variable dentro de los argumentos se escribe `var(x)`. Los dominios se pasan como una lista de pares categoría-individuos, por ejemplo `[persona-[ana, bruno]]`. El módulo `prolog/logica_predicados.pl` genera interpretaciones para los predicados que aparecen al expandir las fórmulas sobre esos dominios finitos. Una relación con dos argumentos, como `pred(ayudo, [ana, bruno])`, se trata como un átomo lógico propio.
 
-Esta representación es la interfaz interna inicial del motor; todavía no es el formato de archivo ni el puente entre Haskell y Prolog. La evaluación por modelos permite comprobar consecuencia e indeterminación, pero no reemplaza la demostración formal que el proyecto debe generar.
+Esta representación es interna al motor y no debe copiarse en el editor ni confundirse con el formato JSON. La evaluación por modelos permite comprobar consecuencia e indeterminación; las demostraciones que se muestran al usuario se construyen y verifican desde el servicio.
 
-El puente está en `haskell/PrologBridge.hs`. Convierte las fórmulas de Haskell a estos términos, llama a SWI-Prolog y transforma los estados devueltos en resultados de Haskell. Para búsquedas sustituye la variable buscada por cada individuo del conjunto indicado y analiza cada instancia por separado. La aplicación de escritorio accede al motor mediante el servicio JSON de `haskell/Servicio.hs` y puede mostrar sus justificaciones.
+El puente está en `haskell/PrologBridge.hs`. Convierte las fórmulas de Haskell a estos términos, llama a SWI-Prolog y transforma los estados devueltos en resultados de Haskell. Para búsquedas sustituye la variable buscada por cada individuo del conjunto indicado y analiza cada instancia por separado. La aplicación de escritorio accede al motor mediante el servicio JSON de `haskell/Servicio.hs`, guarda casos con `haskell/CasoJSON.hs` y muestra sus justificaciones en PySide6.
+
+## Campos del editor
+
+El editor separa el caso en los siguientes campos:
+
+- **Título:** nombre legible del expediente.
+- **Proposiciones:** una proposición por línea; puede quedar vacío en un caso de predicados.
+- **Individuos:** una persona, objeto o elemento por línea.
+- **Categorías:** una categoría por línea con el formato `nombre=miembro1,miembro2`.
+- **Predicados y argumentos:** un predicado por línea con el formato `nombre/aridad`.
+- **Premisas:** una fórmula por línea.
+- **Preguntas:** un objetivo por línea.
+
+Las categorías y los predicados se introducen por líneas en la interfaz; el servicio los serializa internamente para Haskell. Las premisas y objetivos deben usar únicamente símbolos declarados en el caso.
+
+## Guardado y ejecución
+
+Al validar un caso, Haskell comprueba el contexto, analiza las fórmulas y devuelve los resultados a la aplicación. Los casos guardados son archivos JSON con el título, el contexto, las premisas y los objetivos. No se debe editar manualmente el JSON para introducir fórmulas: la vía soportada es el editor de la aplicación.
+
+Para iniciar la aplicación desde la raíz del repositorio:
+
+```text
+make run PYTHON=/usr/bin/python3
+```
