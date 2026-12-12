@@ -15,9 +15,10 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "escritorio"))
 
 try:
+    from PySide6.QtCore import Qt
     from PySide6.QtGui import QPixmap
     from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox
-    from app import ICONOS, IMAGENES, Ventana
+    from app import IMAGENES, Ventana
     DISPONIBLE = True
 except ImportError:
     DISPONIBLE = False
@@ -95,12 +96,6 @@ class VentanaTest(unittest.TestCase):
 
         self.assertNotIn("Mis casos", self.ventana.botones_menu)
 
-    def test_iconos_del_menu_se_pueden_cargar(self):
-        for nombre in ["icons8-detective-100.png", "icons8-open-book-64.png",
-                       "icons8-pencil-drawing-64.png", "icons8-folder-64.png"]:
-            with self.subTest(icono=nombre):
-                self.assertFalse(QPixmap(str(ICONOS / nombre)).isNull())
-
     def test_biblioteca_muestra_vista_previa_y_se_adapta_al_tamano(self):
         self.ventana.resize(1176, 735)
         self.app.processEvents()
@@ -108,6 +103,9 @@ class VentanaTest(unittest.TestCase):
         self.assertGreater(self.ventana.scroll_biblioteca.verticalScrollBar().maximum(), 0)
         self.ventana.tarjetas[3].click()
         self.assertIn("Holmes y Watson", self.ventana.preview_titulo.text())
+        self.assertIn("premisa", self.ventana.preview_contexto.text())
+        self.assertEqual(self.ventana.abrir_ejemplo.text(), "Abrir y analizar")
+        self.assertTrue(self.ventana.abrir_ejemplo.property("primaryAction"))
         self.assertTrue(self.ventana.tarjetas[3].property("selected"))
         self.assertFalse(self.ventana.tarjetas[0].property("selected"))
         self.ventana.scroll_biblioteca.verticalScrollBar().setValue(
@@ -122,6 +120,23 @@ class VentanaTest(unittest.TestCase):
         self.assertEqual(self.ventana.lista.count(), 0)
         self.assertTrue(self.ventana.mensaje_vacio.isVisible())
         self.assertFalse(self.ventana.panel_preview.isVisible())
+
+    def test_interfaz_reorganiza_paneles_en_ventanas_pequenas(self):
+        self.ventana.resize(800, 735)
+        self.app.processEvents()
+        self.assertEqual(self.ventana.columnas_vocabulario, 2)
+        self.assertEqual(self.ventana.separador_resultados.orientation(), Qt.Orientation.Vertical)
+
+        self.ventana.resize(700, 735)
+        self.app.processEvents()
+        self.assertEqual(self.ventana.columnas_vocabulario, 1)
+        self.assertEqual(self.ventana.barra.minimumHeight(), 132)
+        self.assertEqual(self.ventana.separador_resultados.orientation(), Qt.Orientation.Vertical)
+
+        self.ventana.resize(1176, 735)
+        self.app.processEvents()
+        self.assertEqual(self.ventana.columnas_vocabulario, 2)
+        self.assertEqual(self.ventana.separador_resultados.orientation(), Qt.Orientation.Horizontal)
 
     def test_imagenes_del_diseno_se_pueden_cargar(self):
         for nombre in ["escritorio.jpeg", "carpetas.jpeg", "reloj.jpeg"]:

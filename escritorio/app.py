@@ -5,10 +5,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+import qtawesome as qta
 from PySide6.QtCore import QObject, QSize, QThread, Signal, Slot, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QApplication, QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QScrollArea,
     QSizePolicy, QSplitter, QStackedWidget, QTextEdit, QVBoxLayout, QWidget,
 )
@@ -16,7 +17,6 @@ from PySide6.QtWidgets import (
 
 RAIZ = Path(__file__).resolve().parent.parent
 SERVICIO = RAIZ / ".build" / "servicio"
-ICONOS = Path(__file__).resolve().parent / "recursos" / "iconos"
 IMAGENES = Path(__file__).resolve().parent / "recursos" / "imagenes"
 DESCRIPCIONES = {
     "Sospechosos A y B": "Una deducción sobre la culpabilidad de A y B.",
@@ -74,23 +74,53 @@ def objetivo_texto(o):
     return o["tipo"].capitalize() + ": " + formula(o["formula"])
 
 
-def boton(texto, funcion, secundario=False):
+def icono_interfaz(nombre, color="#8b5738"):
+    return qta.icon(nombre, color=color)
+
+
+ESTADO_ICONOS = {
+    "deducida": ("fa6s.circle-check", "#2d6a3f"),
+    "posible": ("fa6s.circle-check", "#2d6a3f"),
+    "negacion_deducida": ("fa6s.circle-xmark", "#9b3434"),
+    "imposible": ("fa6s.circle-xmark", "#9b3434"),
+    "inconsistente": ("fa6s.triangle-exclamation", "#9b3434"),
+    "indeterminada": ("fa6s.circle-question", "#835400"),
+    "pendiente": ("fa6s.hourglass-half", "#6a5b54"),
+}
+
+
+def boton(texto, funcion, secundario=False, icono=None):
     b = QPushButton(texto)
     if secundario:
         b.setProperty("secondary", True)
+    if icono:
+        b.setIcon(icono_interfaz(icono, "#4c3428" if secundario else "#fffaf1"))
     b.clicked.connect(funcion)
     return b
 
 
-def icono_vintage(archivo, color=None):
-    """Carga los iconos incluidos junto a la aplicación, sin depender del directorio actual."""
-    imagen = QPixmap(str(ICONOS / archivo))
-    if color and not imagen.isNull():
-        pintor = QPainter(imagen)
-        pintor.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        pintor.fillRect(imagen.rect(), QColor(color))
-        pintor.end()
-    return QIcon(imagen)
+def imagen_redondeada(archivo, tamano, radio=12):
+    """Recorta la imagen para que respete las esquinas de su tarjeta."""
+    original = QPixmap(str(IMAGENES / archivo)).scaled(
+        tamano, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+        Qt.TransformationMode.SmoothTransformation)
+    resultado = QPixmap(tamano)
+    resultado.fill(Qt.GlobalColor.transparent)
+    ruta = QPainterPath()
+    ancho, alto = tamano.width(), tamano.height()
+    ruta.moveTo(0, 0)
+    ruta.lineTo(ancho - radio, 0)
+    ruta.quadTo(ancho, 0, ancho, radio)
+    ruta.lineTo(ancho, alto - radio)
+    ruta.quadTo(ancho, alto, ancho - radio, alto)
+    ruta.lineTo(0, alto)
+    ruta.closeSubpath()
+    pintor = QPainter(resultado)
+    pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pintor.setClipPath(ruta)
+    pintor.drawPixmap(0, 0, original)
+    pintor.end()
+    return resultado
 
 
 def titulo(texto, subtitulo=""):
@@ -162,6 +192,9 @@ class Ventana(QMainWindow):
         self.respuestas = []
         self.hilos = set()
         self.ocupada = False
+        self.cabecera_compacta = None
+        self.columnas_vocabulario = None
+        self.orientacion_resultados = None
         contenedor = QWidget()
         self.setCentralWidget(contenedor)
         horizontal = QVBoxLayout(contenedor)
@@ -170,15 +203,16 @@ class Ventana(QMainWindow):
 
         self.barra = QFrame()
         self.barra.setObjectName("sidebar")
+        self.barra.setMinimumHeight(92)
         lateral = QHBoxLayout(self.barra)
-        lateral.setContentsMargins(32, 12, 32, 0)
+        lateral.setContentsMargins(40, 14, 40, 0)
         cabecera_marca = QHBoxLayout()
-        cabecera_marca.setSpacing(10)
+        cabecera_marca.setSpacing(14)
         sello = QLabel()
         sello.setObjectName("brandSeal")
-        sello.setFixedSize(43, 43)
+        sello.setFixedSize(48, 48)
         sello.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        sello.setPixmap(icono_vintage("icons8-detective-100.png", "#c99a4d").pixmap(27, 27))
+        sello.setPixmap(icono_interfaz("fa6s.user-secret", "#c99a4d").pixmap(27, 27))
         cabecera_marca.addWidget(sello)
         titulos_marca = QVBoxLayout()
         titulos_marca.setSpacing(0)
@@ -193,16 +227,23 @@ class Ventana(QMainWindow):
         lateral.addLayout(cabecera_marca)
         lateral.addStretch()
         self.botones_menu = {}
+        navegacion = QHBoxLayout()
+        navegacion.setSpacing(5)
+        navegacion.setContentsMargins(0, 0, 0, 0)
         for texto, icono, accion in [
-            ("Biblioteca", "icons8-open-book-64.png", self.biblioteca),
-            ("Crear un caso", "icons8-pencil-drawing-64.png", self.editor_nuevo),
+             ("Biblioteca", "fa6s.book-open", self.biblioteca),
+             ("Crear un caso", "fa6s.pen", self.editor_nuevo),
         ]:
             b = boton(texto, accion, True)
             b.setProperty("nav", True)
-            b.setProperty("iconFile", icono)
+            b.setProperty("iconName", icono)
             b.setIconSize(QSize(18, 18))
+            b.setMinimumHeight(48)
+            b.setMinimumWidth(156 if texto == "Biblioteca" else 180)
             self.botones_menu[texto] = b
-            lateral.addWidget(b, 0, Qt.AlignmentFlag.AlignBottom)
+            navegacion.addWidget(b, 0, Qt.AlignmentFlag.AlignBottom)
+        lateral.addLayout(navegacion, 0)
+        self.navegacion = navegacion
         horizontal.addWidget(self.barra)
 
         self.paginas = QStackedWidget()
@@ -275,20 +316,27 @@ class Ventana(QMainWindow):
         portada.setProperty("card", True)
         encabezado = QHBoxLayout(portada)
         encabezado.setContentsMargins(28, 0, 0, 0)
-        encabezado.setSpacing(20)
+        encabezado.setSpacing(24)
         texto_portada = QVBoxLayout()
+        texto_portada.setSpacing(11)
+        texto_portada.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         ceja = QLabel("ARCHIVO DE EXPEDIENTES")
         ceja.setProperty("eyebrow", True)
         texto_portada.addWidget(ceja)
-        texto_portada.addLayout(titulo("Biblioteca de casos", "Explora los casos de ejemplo o tus expedientes guardados antes de analizarlos."))
+        titulo_portada = QLabel("Biblioteca de casos")
+        titulo_portada.setProperty("heading", True)
+        titulo_portada.setWordWrap(True)
+        texto_portada.addWidget(titulo_portada)
+        descripcion_portada = QLabel("Explora los casos de ejemplo o tus expedientes guardados antes de analizarlos.")
+        descripcion_portada.setProperty("muted", True)
+        descripcion_portada.setWordWrap(True)
+        texto_portada.addWidget(descripcion_portada)
         encabezado.addLayout(texto_portada, 3)
         imagen = QLabel()
         imagen.setMinimumSize(280, 190)
         imagen.setMaximumHeight(210)
         imagen.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        imagen.setPixmap(QPixmap(str(IMAGENES / "escritorio.jpeg")).scaled(
-            QSize(500, 210), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-            Qt.TransformationMode.SmoothTransformation))
+        imagen.setPixmap(imagen_redondeada("escritorio.jpeg", QSize(500, 210)))
         imagen.setScaledContents(True)
         encabezado.addWidget(imagen, 2)
         layout.addWidget(portada)
@@ -303,9 +351,6 @@ class Ventana(QMainWindow):
             control.setProperty("filter", True)
             self.botones_filtro[filtro] = control
             filtros.addWidget(control)
-        self.contador_casos = QLabel("0 casos")
-        self.contador_casos.setProperty("badge", True)
-        filtros.addWidget(self.contador_casos)
         layout.addLayout(filtros)
         self.lista = QListWidget(pagina)
         self.lista.hide()
@@ -340,12 +385,11 @@ class Ventana(QMainWindow):
         self.preview_titulo.setProperty("subheading", True)
         self.preview_titulo.setWordWrap(True)
         titulos.addWidget(self.preview_titulo)
+        self.preview_contexto = QLabel("Selecciona un expediente para consultar su estructura.")
+        self.preview_contexto.setProperty("muted", True)
+        self.preview_contexto.setWordWrap(True)
+        titulos.addWidget(self.preview_contexto)
         cabecera_preview.addLayout(titulos, 1)
-        self.editar_ejemplo = boton("Editar expediente", self.editar_seleccion, True)
-        self.editar_ejemplo.setProperty("outline", True)
-        cabecera_preview.addWidget(self.editar_ejemplo)
-        self.abrir_ejemplo = boton("Abrir y analizar expediente  →", self.analizar_seleccion)
-        cabecera_preview.addWidget(self.abrir_ejemplo)
         detalle.addLayout(cabecera_preview)
         linea = QFrame()
         linea.setFrameShape(QFrame.Shape.HLine)
@@ -361,10 +405,21 @@ class Ventana(QMainWindow):
             filas.setSpacing(0)
             setattr(self, atributo, filas)
             detalle.addWidget(contenedor)
+        acciones_preview = QHBoxLayout()
+        acciones_preview.setObjectName("previewActions")
+        acciones_preview.addStretch()
+        self.editar_ejemplo = boton("Editar expediente", self.editar_seleccion, True, "fa6s.pen")
+        self.editar_ejemplo.setProperty("outline", True)
+        acciones_preview.addWidget(self.editar_ejemplo)
+        self.abrir_ejemplo = boton("Abrir y analizar", self.analizar_seleccion, False, "fa6s.magnifying-glass")
+        self.abrir_ejemplo.setProperty("primaryAction", True)
+        acciones_preview.addWidget(self.abrir_ejemplo)
+        detalle.addLayout(acciones_preview)
         layout.addWidget(self.panel_preview)
         scroll.setWidget(contenido)
         raiz.addWidget(scroll)
         self.paginas.addWidget(pagina)
+        self.adaptar_cabecera()
 
     def biblioteca(self):
         self.paginas.setCurrentIndex(0)
@@ -410,7 +465,6 @@ class Ventana(QMainWindow):
                 lambda _, fila=numero - 1: self.lista.setCurrentRow(fila))
             self.tarjetas.append(tarjeta)
         self.organizar_tarjetas()
-        self.contador_casos.setText(f"{len(visibles)} casos")
         habilitado = bool(visibles)
         self.editar_ejemplo.setEnabled(habilitado)
         self.abrir_ejemplo.setEnabled(habilitado)
@@ -429,6 +483,15 @@ class Ventana(QMainWindow):
 
     def resizeEvent(self, evento):
         super().resizeEvent(evento)
+        self.adaptar_cabecera()
+        self.organizar_vocabulario()
+        if hasattr(self, "separador_resultados"):
+            compacto = self.width() < 900
+            orientacion = Qt.Orientation.Vertical if compacto else Qt.Orientation.Horizontal
+            if orientacion != self.orientacion_resultados:
+                self.separador_resultados.setOrientation(orientacion)
+                self.separador_resultados.setSizes([300, 420] if compacto else [330, 630])
+                self.orientacion_resultados = orientacion
         if hasattr(self, "tarjetas") and self.tarjetas:
             columnas = 3 if self.width() >= 1000 else 2 if self.width() >= 680 else 1
             if columnas != self.columnas_casos:
@@ -436,11 +499,46 @@ class Ventana(QMainWindow):
         if hasattr(self, "tarjetas_premisas") and self.tarjetas_premisas:
             self.organizar_premisas()
 
+    def adaptar_cabecera(self):
+        compacto = self.width() < 760
+        if compacto == self.cabecera_compacta:
+            return
+        self.cabecera_compacta = compacto
+        if compacto:
+            self.barra.setMinimumHeight(132)
+            self.barra.layout().setContentsMargins(20, 10, 20, 0)
+            self.barra.layout().setDirection(QBoxLayout.Direction.TopToBottom)
+            self.barra.layout().setAlignment(self.navegacion, Qt.AlignmentFlag.AlignRight)
+            for widget in self.botones_menu.values():
+                widget.setMinimumWidth(0)
+                widget.setProperty("compact", True)
+        else:
+            self.barra.setMinimumHeight(92)
+            self.barra.layout().setContentsMargins(40, 14, 40, 0)
+            self.barra.layout().setDirection(QBoxLayout.Direction.LeftToRight)
+            self.barra.layout().setAlignment(self.navegacion, Qt.AlignmentFlag.AlignBottom)
+            for nombre, widget in self.botones_menu.items():
+                widget.setMinimumWidth(156 if nombre == "Biblioteca" else 180)
+                widget.setProperty("compact", False)
+        self.barra.style().unpolish(self.barra)
+        self.barra.style().polish(self.barra)
+
+    def organizar_vocabulario(self):
+        if not hasattr(self, "vocabulario_cuadricula"):
+            return
+        columnas = 1 if self.width() < 760 else 2
+        if columnas == self.columnas_vocabulario:
+            return
+        self.columnas_vocabulario = columnas
+        for indice, campo in enumerate(self.vocabulario_campos):
+            self.vocabulario_cuadricula.removeItem(campo)
+            self.vocabulario_cuadricula.addLayout(campo, indice // columnas, indice % columnas)
+
     def marcar_menu(self, seleccionado):
         for nombre, widget in self.botones_menu.items():
             widget.setProperty("active", nombre == seleccionado)
-            widget.setIcon(icono_vintage(widget.property("iconFile"),
-                                         "#8b5738" if nombre == seleccionado else "#fffaf1"))
+            widget.setIcon(icono_interfaz(widget.property("iconName"),
+                                          "#8b5738" if nombre == seleccionado else "#fffaf1"))
             widget.style().unpolish(widget)
             widget.style().polish(widget)
 
@@ -452,6 +550,13 @@ class Ventana(QMainWindow):
         caso = entrada["caso"]
         self.preview_codigo.setText("EXPEDIENTE " + entrada.get("nombre", f"EXP-{self.casos_catalogo.index(entrada) + 1:02d}"))
         self.preview_titulo.setText(caso["titulo"])
+        total_premisas = len(caso["premisas"])
+        total_objetivos = len(caso["objetivos"])
+        tipo = "predicados" if caso["contexto"]["predicados"] else "proposicional"
+        self.preview_contexto.setText(
+            f"Caso {tipo} · {total_premisas} {'premisa' if total_premisas == 1 else 'premisas'} "
+            f"· {total_objetivos} {'pregunta' if total_objetivos == 1 else 'preguntas'}"
+        )
         self.rellenar_filas(self.filas_premisas, [formula(p) for p in caso["premisas"]], "P")
         self.rellenar_filas(self.filas_preguntas, [objetivo_texto(o) for o in caso["objetivos"]], "")
         for numero, tarjeta in enumerate(self.tarjetas):
@@ -471,9 +576,13 @@ class Ventana(QMainWindow):
             fila.setProperty("formulaRow", True)
             contenido = QHBoxLayout(fila)
             contenido.setContentsMargins(14, 8, 14, 8)
-            marcador = QLabel(f"{prefijo}{numero}" if prefijo else "⌕")
+            marcador = QLabel()
             marcador.setProperty("caseCode", True)
             marcador.setFixedWidth(28)
+            if prefijo:
+                marcador.setText(f"{prefijo}{numero}")
+            else:
+                marcador.setPixmap(icono_interfaz("fa6s.magnifying-glass", "#8b5738").pixmap(14, 14))
             contenido.addWidget(marcador, 0, Qt.AlignmentFlag.AlignTop)
             etiqueta = QLabel(texto)
             etiqueta.setTextFormat(Qt.TextFormat.PlainText)
@@ -522,7 +631,7 @@ class Ventana(QMainWindow):
         subtitulo.setWordWrap(True)
         textos_encabezado.addWidget(subtitulo)
         encabezado_pagina.addLayout(textos_encabezado, 1)
-        encabezado_pagina.addWidget(boton("▷  Validar y analizar", self.crear_caso))
+        encabezado_pagina.addWidget(boton("Validar y analizar", self.crear_caso, False, "fa6s.magnifying-glass"))
         campos.addLayout(encabezado_pagina)
         self.campos = {}
         definiciones = [
@@ -575,10 +684,13 @@ class Ventana(QMainWindow):
         separador_vocabulario.setFrameShape(QFrame.Shape.HLine)
         vocabulario.addWidget(separador_vocabulario)
         cuadricula = QGridLayout()
-        for indice, definicion in enumerate(definiciones[1:5]):
-            cuadricula.addLayout(campo(*definicion), indice // 2, indice % 2)
+        self.vocabulario_cuadricula = cuadricula
+        self.vocabulario_campos = [campo(*definicion) for definicion in definiciones[1:5]]
+        for indice, campo_vocabulario in enumerate(self.vocabulario_campos):
+            cuadricula.addLayout(campo_vocabulario, indice // 2, indice % 2)
         vocabulario.addLayout(cuadricula)
         campos.addWidget(tarjeta_vocabulario)
+        self.organizar_vocabulario()
 
         tarjeta_formulas = QFrame()
         tarjeta_formulas.setProperty("card", True)
@@ -594,9 +706,9 @@ class Ventana(QMainWindow):
         for definicion in definiciones[5:]:
             formulas.addLayout(campo(*definicion))
         acciones = QHBoxLayout()
-        acciones.addWidget(boton("Volver", self.biblioteca, True))
+        acciones.addWidget(boton("Volver", self.biblioteca, True, "fa6s.arrow-left"))
         acciones.addStretch()
-        acciones.addWidget(boton("▷  Validar y analizar", self.crear_caso))
+        acciones.addWidget(boton("Validar y analizar", self.crear_caso, False, "fa6s.magnifying-glass"))
         formulas.addLayout(acciones)
         campos.addWidget(tarjeta_formulas)
         contenido.setWidget(formulario)
@@ -683,7 +795,7 @@ class Ventana(QMainWindow):
         imagen.setScaledContents(True)
         cabecera.addWidget(imagen)
         textos_cabecera = QVBoxLayout()
-        self.volver_resultados = boton("←  Volver a Biblioteca", self.biblioteca, True)
+        self.volver_resultados = boton("Volver a Biblioteca", self.biblioteca, True, "fa6s.arrow-left")
         self.volver_resultados.setProperty("link", True)
         textos_cabecera.addWidget(self.volver_resultados, 0, Qt.AlignmentFlag.AlignLeft)
         self.titulo_caso = QLabel()
@@ -691,7 +803,7 @@ class Ventana(QMainWindow):
         self.titulo_caso.setWordWrap(True)
         textos_cabecera.addWidget(self.titulo_caso)
         cabecera.addLayout(textos_cabecera, 1)
-        boton_guardar = boton("Guardar caso (.json)", self.guardar, True)
+        boton_guardar = boton("Guardar caso (.json)", self.guardar, True, "fa6s.floppy-disk")
         boton_guardar.setProperty("outline", True)
         cabecera.addWidget(boton_guardar)
         layout.addWidget(panel_cabecera)
@@ -708,6 +820,7 @@ class Ventana(QMainWindow):
         contenido_premisas.addLayout(self.rejilla_premisas)
         layout.addWidget(panel_premisas)
         separador = QSplitter(Qt.Orientation.Horizontal)
+        self.separador_resultados = separador
         separador.setChildrenCollapsible(False)
         separador.setMinimumHeight(390)
         panel_objetivos = QWidget()
@@ -735,7 +848,7 @@ class Ventana(QMainWindow):
         self.pregunta.setProperty("subheading", True)
         self.pregunta.setWordWrap(True)
         encabezado_resultado.addWidget(self.pregunta, 1)
-        encabezado_resultado.addWidget(boton("Explicar este resultado", self.explicar))
+        encabezado_resultado.addWidget(boton("Explicar este resultado", self.explicar, False, "fa6s.circle-info"))
         detalle.addLayout(encabezado_resultado)
         self.resultado = QLabel("Pendiente de análisis")
         self.resultado.setProperty("result", True)
@@ -754,6 +867,7 @@ class Ventana(QMainWindow):
         detalle.addWidget(self.explicacion, 1)
         separador.addWidget(panel)
         separador.setSizes([330, 630])
+        self.orientacion_resultados = Qt.Orientation.Horizontal
         layout.addWidget(separador, 1)
         scroll.setWidget(contenido)
         raiz.addWidget(scroll)
@@ -781,11 +895,24 @@ class Ventana(QMainWindow):
             pregunta.setTextFormat(Qt.TextFormat.PlainText)
             pregunta.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             contenido.addWidget(pregunta)
+            estado_fila = QWidget()
+            fila_estado = QHBoxLayout(estado_fila)
+            fila_estado.setContentsMargins(0, 0, 0, 0)
+            fila_estado.setSpacing(6)
+            icono_estado = QLabel()
+            icono_estado.setObjectName("goalIcon")
+            icono_estado.setProperty("goalIcon", True)
+            icono_estado.setFixedSize(14, 14)
+            icono_estado.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            fila_estado.addWidget(icono_estado)
             estado = QLabel("Pendiente")
             estado.setObjectName("goalStatus")
             estado.setProperty("estado", "pendiente")
             estado.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            contenido.addWidget(estado, 0, Qt.AlignmentFlag.AlignLeft)
+            fila_estado.addWidget(estado)
+            fila_estado.addStretch()
+            contenido.addWidget(estado_fila, 0, Qt.AlignmentFlag.AlignLeft)
+            self.actualizar_estado_visual(tarjeta, "pendiente", "Pendiente")
             self.lista_objetivos.setItemWidget(item, tarjeta)
         self.paginas.setCurrentIndex(2)
         self.marcar_menu(None)
@@ -831,18 +958,15 @@ class Ventana(QMainWindow):
                 if tarjeta is not None:
                     etiqueta = tarjeta.findChild(QLabel, "goalStatus")
                     if etiqueta is not None:
-                        etiqueta.setText(etiquetas.get(estado, estado.capitalize()))
-                        etiqueta.setProperty("estado", estado)
-                        etiqueta.style().unpolish(etiqueta)
-                        etiqueta.style().polish(etiqueta)
+                        self.actualizar_estado_visual(tarjeta, estado, etiquetas.get(estado, estado.capitalize()))
                 if self.lista_objetivos.currentRow() == indice:
                     self.mostrar_estado(respuesta)
         self.llamar({"accion": "analizar", "caso": self.caso, "indice": indice}, recibido)
 
     def mostrar_estado(self, respuesta):
-        etiquetas = {"deducida": "✓  Se deduce de las premisas", "negacion_deducida": "✕  Se deduce la negación",
-                     "indeterminada": "◌  La información no permite decidir", "inconsistente": "⚠  Premisas inconsistentes",
-                     "posible": "✓  Es posible", "imposible": "✕  No es posible"}
+        etiquetas = {"deducida": "Se deduce de las premisas", "negacion_deducida": "Se deduce la negación",
+                     "indeterminada": "La información no permite decidir", "inconsistente": "Premisas inconsistentes",
+                     "posible": "Es posible", "imposible": "No es posible"}
         if respuesta["tipo"] == "busqueda":
             self.resultado.setText("\n".join(x["nombre"] + ": " + etiquetas.get(x["estado"], x["estado"]) for x in respuesta["individuos"]))
             self.resultado.setProperty("estado", "busqueda")
@@ -851,6 +975,19 @@ class Ventana(QMainWindow):
             self.resultado.setProperty("estado", respuesta["estado"])
         self.resultado.style().unpolish(self.resultado)
         self.resultado.style().polish(self.resultado)
+
+    def actualizar_estado_visual(self, tarjeta, estado, texto):
+        etiqueta = tarjeta.findChild(QLabel, "goalStatus")
+        icono = tarjeta.findChild(QLabel, "goalIcon")
+        if etiqueta is None:
+            return
+        etiqueta.setText(texto)
+        etiqueta.setProperty("estado", estado)
+        if icono is not None:
+            nombre, color = ESTADO_ICONOS.get(estado, ESTADO_ICONOS["pendiente"])
+            icono.setPixmap(icono_interfaz(nombre, color).pixmap(14, 14))
+        etiqueta.style().unpolish(etiqueta)
+        etiqueta.style().polish(etiqueta)
 
     def explicar(self):
         indice = self.lista_objetivos.currentRow()
@@ -883,8 +1020,8 @@ QMainWindow, QWidget { background: #f5eddf; color: #36271f; font-family: 'DejaVu
 #sidebar { background: #4c3428; border-bottom: 2px solid #c99a4d; }
 #sidebar QLabel { background: transparent; }
 #sidebar #brandSeal { background: #5b4134; border: 1px solid #c99a4d; border-radius: 7px; }
-#brand { color: #fff6e7; font-family: 'DejaVu Serif'; font-size: 19px; font-weight: 700; }
-#brandCaption { color: #d6b999; font-size: 8px; font-weight: 600; }
+#brand { color: #fff6e7; font-family: 'DejaVu Serif'; font-size: 21px; font-weight: 700; }
+#brandCaption { color: #d6b999; font-size: 9px; font-weight: 600; letter-spacing: 1px; }
 #sidebarHint { color: #d2b99e; font-size: 10px; font-weight: 600; }
 QLabel[heading="true"] { font-family: 'DejaVu Serif'; font-size: 25px; font-weight: 700; color: #36271f; }
 QLabel[subheading="true"] { font-family: 'DejaVu Serif'; font-size: 18px; font-weight: 700; }
@@ -900,8 +1037,10 @@ QFrame[card="true"] QLabel { background: transparent; }
 QFrame[card="true"] QLabel[result="true"] { background: transparent; }
 QPushButton { background: #8b5738; color: white; padding: 11px 16px; border: 0; border-radius: 7px; font-weight: 600; }
 QPushButton:hover { background: #a16b46; }
+QPushButton:focus { outline: none; border: 2px solid #c99a4d; }
+QLineEdit:focus, QTextEdit:focus { border: 2px solid #c99a4d; }
 QPushButton[secondary="true"] { background: #e9e2d4; color: #4c3428; }
-QPushButton[nav="true"] { text-align: left; background: transparent; color: #fffaf1; padding: 10px 22px; font-size: 13px; font-weight: 600; border: 1px solid transparent; border-bottom: 0; border-top-left-radius: 9px; border-top-right-radius: 9px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+QPushButton[nav="true"] { text-align: left; background: transparent; color: #fffaf1; padding: 12px 24px; font-size: 13px; font-weight: 600; border: 1px solid transparent; border-bottom: 0; border-top-left-radius: 9px; border-top-right-radius: 9px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 QPushButton[nav="true"]:hover { background: #674938; color: #fff8ed; }
 QPushButton[nav="true"][active="true"] { background: #f5eddf; color: #36271f; border: 1px solid #c99a4d; border-bottom: 0; font-weight: 700; }
 QListWidget, QTextEdit, QLineEdit { background: #fffaf1; border: 1px solid #d6c3b9; border-radius: 8px; padding: 9px; }
@@ -919,6 +1058,7 @@ QPushButton[outline="true"]:hover { background: #f8f0e2; }
 #goalList::item { background: #fffaf1; border: 1px solid #d6c3b9; border-radius: 8px; padding: 14px; margin-bottom: 8px; }
 #goalList::item:selected { background: #fffaf1; border: 2px solid #c99a4d; color: #36271f; }
 #goalList QWidget[goalCard="true"] { background: transparent; }
+#goalList QLabel[goalIcon="true"] { background: transparent; }
 #goalList QLabel[goalFormula="true"] { background: transparent; font-family: 'DejaVu Sans Mono'; font-size: 11px; }
 #goalStatus { background: #e9e2d4; color: #6a5b54; border-radius: 5px; padding: 3px 7px; font-size: 10px; font-weight: 700; }
 #goalStatus[estado="deducida"], #goalStatus[estado="posible"] { background: #b0f2bb; color: #00210c; }
@@ -946,13 +1086,17 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
 #library QPushButton[filter="true"][active="true"] { background: #fffaf1; color: #36271f; border: 1px solid #d6c3b9; }
 #library QPushButton[outline="true"] { background: #fffaf1; color: #36271f; border: 1px solid #84746c; }
 #library QPushButton[outline="true"]:hover { background: #f8f0e2; }
+#library QPushButton[primaryAction="true"] { min-width: 170px; padding-left: 20px; padding-right: 20px; }
+#library QPushButton[primaryAction="true"]:hover { background: #a16b46; }
+#library QPushButton:disabled { background: #e4d9ca; color: #9a8979; border-color: #d6c3b9; }
 #library QPushButton[caseCard="true"] { background: #fffaf1; border: 1px solid #d6c3b9; border-radius: 10px; text-align: left; }
 #library QPushButton[caseCard="true"]:hover { border: 1px solid #c99a4d; background: #f8f0e2; }
 #library QPushButton[caseCard="true"][selected="true"] { border: 2px solid #c99a4d; background: #fffaf1; }
+#library QPushButton[caseCard="true"]:focus { border: 2px solid #8b5738; }
 #library QPushButton[caseCard="true"] QLabel { background: transparent; border: none; }
 #library QLabel[caseCode="true"] { color: #6a5b54; font-family: 'DejaVu Sans Mono'; font-size: 10px; }
 #library QPushButton[caseCard="true"] QLabel[caseBadge="true"] { background: #f5e9d9; border-radius: 5px; padding: 4px 8px; color: #765338; font-size: 10px; font-weight: 700; }
-#library QLabel[caseTitle="true"] { color: #36271f; font-size: 13px; font-weight: 700; }
+#library QLabel[caseTitle="true"] { color: #36271f; font-family: 'DejaVu Serif'; font-size: 14px; font-weight: 700; }
 #library QLabel[caseDescription="true"] { color: #6a5b54; font-size: 12px; }
 #library QLabel[caseCount="true"] { color: #8b5738; font-size: 10px; font-weight: 700; }
 #library QFrame[formulaRows="true"] { background: #f8f0e2; border: 1px solid #d6c3b9; border-radius: 6px; }
